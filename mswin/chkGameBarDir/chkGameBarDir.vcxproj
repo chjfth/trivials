@@ -120,8 +120,12 @@
         "v142" on VC2019
         "v143" on VC2022
       -->
-    <PlatformToolset Condition="$(DefaultPlatformToolset)!=''">$(DefaultPlatformToolset)</PlatformToolset>
-    <WindowsTargetPlatformVersion>10.0.14393.0</WindowsTargetPlatformVersion>
+    <_IsOldVC2010 Condition="$(DefaultPlatformToolset)==''">true</_IsOldVC2010>
+    <PlatformToolset Condition="$(_IsOldVC2010)==''">$(DefaultPlatformToolset)</PlatformToolset>
+    
+    <_tlhWin10SdkLatest Condition="$(_IsOldVC2010)==''">$([Microsoft.Build.Utilities.ToolLocationHelper]::GetLatestSDKTargetPlatformVersion('Windows', '10.0'))</_tlhWin10SdkLatest>
+    <WindowsTargetPlatformVersion Condition="'$(PlatformToolset)'=='v140' or  '$(PlatformToolset)'=='v141'">$(_tlhWin10SdkLatest)</WindowsTargetPlatformVersion> <!-- VC2015/VC2017 requires explicit WinSDK version number, 14393 is bundled with VS2015.U3. -->
+    <WindowsTargetPlatformVersion Condition="'$(PlatformToolset)'!='v140' and '$(PlatformToolset)'!='v141'">10.0</WindowsTargetPlatformVersion> <!-- VC2019+ sees 10.0 as latest WinSDK version on dev machine. -->
   </PropertyGroup>
 
   <!---->
