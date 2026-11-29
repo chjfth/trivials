@@ -53,7 +53,9 @@ BEGIN
     EDITTEXT        IDE_Floatnum1,61,61,49,14,ES_AUTOHSCROLL
     LTEXT           "Float number:",IDC_STATIC,4,63,46,8
     LTEXT           "hint3",IDS_Floatnum1,116,63,177,8
-    PUSHBUTTON      "Close",IDOK,123,99,50,14
+    PUSHBUTTON      "&Enable Kbd adjust",IDB_EnableKbdAdjust,4,99,76,14
+    PUSHBUTTON      "&Disable Kbd adjust",IDB_DisableKbdAdjust,84,99,76,14
+    PUSHBUTTON      "Close",IDOK,243,99,50,14
 END
 
 

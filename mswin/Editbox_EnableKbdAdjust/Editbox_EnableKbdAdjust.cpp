@@ -9,9 +9,8 @@
 
 #include "iversion.h"
 
+#include <CHHI_DEBUG.h>
 #define CHHI_ALL_IMPL
-#define Editbox_EnableKbdAdjustIntnum_DEBUG
-#define Editbox_EnableKbdAdjustFloatnum_DEBUG
 
 #include <vaDbgTs.h>
 #include <CHHI_vaDBG_is_vaDbgTs.h>
@@ -49,6 +48,81 @@ class EditboxRemoveHiliOnFocus : public CxxWindowSubclass
 };
 
 
+static void Enable_KbdAdjustEdits(HWND hdlg)
+{
+	EditboxKAN_err err_int = EditboxKAN_Succ;
+	EditboxKAF_err err_flt = EditboxKAF_Succ;
+	HWND hedit = NULL;
+
+	// Intnum1
+
+	hedit = GetDlgItem(hdlg, IDE_Intnum1);
+	SetWindowText(hedit, _T("3"));
+
+	int min_int1 = -100, max_int1 = 100, step_int1 = 1;
+	bool is_wrap_around1 = false;
+	err_int = Editbox_EnableKbdAdjustIntnum(hedit, 
+		min_int1, max_int1, step_int1, is_wrap_around1, 0);
+	assert(!err_int || err_int==EditboxKAN_AlreadyEnabled);
+	vaSetDlgItemText(hdlg, IDS_Intnum1, 
+		_T("Range: %d ~ %d, step %d , no wrap-around"),
+		min_int1, max_int1, step_int1);
+
+	// Intnum2
+
+	hedit = GetDlgItem(hdlg, IDE_Intnum2);
+	SetWindowText(hedit, _T("00:03"));
+
+	int min_int2 = 0, max_int2 = 59, step_int2 = 1;
+	bool is_wrap_around2 = true;
+	const unsigned int zero_pad_width = 2; // clock minute seconds should display 00, 01, 02 etc
+	err_int = Editbox_EnableKbdAdjustIntnum(hedit, 
+		min_int2, max_int2, step_int2, is_wrap_around2, 
+		zero_pad_width);
+	assert(!err_int || err_int==EditboxKAN_AlreadyEnabled);
+	vaSetDlgItemText(hdlg, IDS_Intnum2, 
+		_T("Range: %d ~ %d, zero-padded, wrap-around"),
+		min_int2, max_int2, step_int2);
+
+	 CxxWindowSubclass::FetchCxxobjFromHwnd<EditboxRemoveHiliOnFocus>(
+		hedit, _T("sig_EditboxRemoveHiliOnFocus"), TRUE);
+
+
+	// Floatnum1
+
+	hedit = GetDlgItem(hdlg, IDE_Floatnum1);
+	SetWindowText(hedit, _T("-1.0000"));
+
+	double min_flt1 = -3.1415926, max_flt1 = -min_flt1, step_flt1 = 0.1;
+	bool is_wrap_around3 = false;
+	err_flt = Editbox_EnableKbdAdjustFloatnum(hedit,
+		min_flt1, max_flt1, step_flt1, _T("%.4f"), is_wrap_around3, 
+		_T("Please input range from -PI to +PI.\n"));
+	assert(!err_flt || err_flt==EditboxKAF_AlreadyEnabled);
+
+	vaSetDlgItemText(hdlg, IDS_Floatnum1, 
+		_T("Range: %.4f ~ %.4f, step: %g, no wrap-around"),
+		min_flt1, max_flt1, step_flt1);
+
+}
+
+static void Disable_KbdAdjustEdits(HWND hdlg)
+{
+	EditboxKAN_err err_int = EditboxKAN_Succ;
+	EditboxKAF_err err_flt = EditboxKAF_Succ;
+	HWND hedit = NULL;
+
+	hedit = GetDlgItem(hdlg, IDE_Intnum1);
+	Editbox_DisableKbdAdjustIntnum(hedit);
+
+	hedit = GetDlgItem(hdlg, IDE_Intnum2);
+	Editbox_DisableKbdAdjustIntnum(hedit);
+
+	hedit = GetDlgItem(hdlg, IDE_Floatnum1);
+	Editbox_DisableKbdAdjustFloatnum(hedit);
+}
+
+
 class MainDialog : public CxxDialog
 {
 public:
@@ -75,8 +149,14 @@ void MainDialog::OnCommand(HWND hdlg, int id, HWND hwndCtl, UINT codeNotify)
 {
 	switch (id) 
 	{{
-	case IDC_BUTTON1:
+	case IDB_EnableKbdAdjust:
 	{
+		Enable_KbdAdjustEdits(hdlg);
+		break;
+	}
+	case IDB_DisableKbdAdjust:
+	{
+		Disable_KbdAdjustEdits(hdlg);
 		break;
 	}
 	case IDOK:
@@ -93,69 +173,14 @@ static void Dlg_EnableJULayout(HWND hdlg)
 	JULayout *jul = JULayout::EnableJULayout(hdlg, 0, 0, 1000, 0);
 
 	jul->AnchorControl(0,0, 100,0, IDC_LABEL1);
-	jul->AnchorControl(50,100, 50,100, IDOK);
+	jul->AnchorControl(100,100, 100,100, IDOK);
 
-	jul->AnchorControls(0,0, 100,0, IDS_Intnum1, IDS_Intnum2, IDS_Floatnum1, -1);
+	jul->AnchorControls(0,0, 40,0, IDE_Intnum1, IDE_Intnum2, IDE_Floatnum1, -1);
+	jul->AnchorControls(40,0, 100,0, IDS_Intnum1, IDS_Intnum2, IDS_Floatnum1, -1);
 
 	// If you add more controls(IDC_xxx) to the dialog, adjust them here.
 }
 
-void Do_InitEditboxKbd(HWND hdlg)
-{
-	EditboxKAN_err err_int = EditboxKAN_Succ;
-	EditboxKAF_err err_flt = EditboxKAF_Succ;
-	HWND hedit = NULL;
-
-	// Intnum1
-
-	hedit = GetDlgItem(hdlg, IDE_Intnum1);
-	SetWindowText(hedit, _T("3"));
-
-	int min_int1 = -100, max_int1 = 100, step_int1 = 1;
-	bool is_wrap_around1 = false;
-	err_int = Editbox_EnableKbdAdjustIntnum(hedit, 
-		min_int1, max_int1, step_int1, is_wrap_around1, 0);
-	assert(!err_int);
-	vaSetDlgItemText(hdlg, IDS_Intnum1, 
-		_T("Range: %d ~ %d, step %d , no wrap-around"),
-		min_int1, max_int1, step_int1);
-
-	// Intnum2
-
-	hedit = GetDlgItem(hdlg, IDE_Intnum2);
-	SetWindowText(hedit, _T("00:03"));
-
-	int min_int2 = 0, max_int2 = 59, step_int2 = 1;
-	bool is_wrap_around2 = true;
-	const unsigned int zero_pad_width = 2; // clock minute seconds should display 00, 01, 02 etc
-	err_int = Editbox_EnableKbdAdjustIntnum(hedit, 
-		min_int2, max_int2, step_int2, is_wrap_around2, 
-		zero_pad_width);
-	assert(!err_int);
-	vaSetDlgItemText(hdlg, IDS_Intnum2, 
-		_T("Range: %d ~ %d, zero-padded, wrap-around"),
-		min_int2, max_int2, step_int2);
-
-	 CxxWindowSubclass::FetchCxxobjFromHwnd<EditboxRemoveHiliOnFocus>(
-		hedit, _T("sig_EditboxRemoveHiliOnFocus"), TRUE);
-
-
-	// Floatnum1
-
-	hedit = GetDlgItem(hdlg, IDE_Floatnum1);
-	SetWindowText(hedit, _T("-1.0000"));
-
-	double min_flt1 = -3.1415926, max_flt1 = -min_flt1, step_flt1 = 0.1;
-	bool is_wrap_around3 = false;
-	err_flt = Editbox_EnableKbdAdjustFloatnum(hedit,
-		min_flt1, max_flt1, step_flt1, _T("%.4f"), is_wrap_around3, 
-		_T("Please input range from -PI to +PI.\n"));
-
-	vaSetDlgItemText(hdlg, IDS_Floatnum1, 
-		_T("Range: %.4f ~ %.4f, step: %g, no wrap-around"),
-		min_flt1, max_flt1, step_flt1);
-
-}
 
 BOOL MainDialog::OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam) 
 {
@@ -166,7 +191,7 @@ BOOL MainDialog::OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 	
 	Dlg_EnableJULayout(hdlg);
 
-	Do_InitEditboxKbd(hdlg);
+	Enable_KbdAdjustEdits(hdlg);
 
 	SetFocus(GetDlgItem(hdlg, IDE_Intnum1));
 	return FALSE; // FALSE to let Dlg-manager respect our SetFocus().
