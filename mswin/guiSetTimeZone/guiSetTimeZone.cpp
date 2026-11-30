@@ -10,7 +10,7 @@
 
 #define CHHI_ALL_IMPL
 
-#include <vaDbgTs.h>
+#include <CHHI_vaDBG_is_vaDbgTs.h>
 #include <mswin/utils_wingui.h>
 #include <mswin/WinError.itc.h>
 #include <mswin/JULayout2.h>

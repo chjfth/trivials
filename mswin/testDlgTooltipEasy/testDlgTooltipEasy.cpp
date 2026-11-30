@@ -19,7 +19,7 @@
 
 #include <mswin/CxxWindowSubclass.h>
 
-#define DlgTooltipEasy_DEBUG
+#define DlgTooltipEasy_DEBUG 2
 #include <mswin/DlgTooltipEasy.h>
 
 #include <mswin/CHWndTimer.h>
@@ -116,10 +116,16 @@ void ReshowClockUsageTip::TimerCallback()
 
 const TCHAR* my_DlgttNowTimeStr_Repeat(HWND hwndCtl, void *userctx)
 {
+	// I use timer inside this callback, so that the tooltip content can get
+	// periodic update to show current clock time.
+
 	static TCHAR s_nowtime[80];
 
 	ReshowClockUsageTip &rstimer = *(ReshowClockUsageTip*)userctx;
-	rstimer.StartTimer(hwndCtl, 500);
+	
+	rstimer.StartTimer(hwndCtl, 500); 
+	// -- Note: Periodic timer is required.
+	//    rstimer.StartDelayedWork(hwndCtl, 500); is not enough.
 
 	va_now_timestr(VaNowtime_ymd, s_nowtime, ARRAYSIZE(s_nowtime));
 	return s_nowtime;

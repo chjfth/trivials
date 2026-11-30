@@ -9,7 +9,7 @@
 #include "iversion.h"
 
 #define CHHI_ALL_IMPL
-#define Combobox_EnableWideDrop_DEBUG
+#define Combobox_EnableWideDrop_DEBUG 2
 
 #include <CHHI_vaDBG_is_vaDbgTs.h>
 
