@@ -11,7 +11,7 @@
 
 #include "iversion.h"
 
-//#include "utils.h"
+#include <CHHI_DEBUG.h>
 
 #define CHHI_ALL_IMPL
 
