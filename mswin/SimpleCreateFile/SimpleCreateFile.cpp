@@ -624,6 +624,8 @@ void Dlg_OnCommand(HWND hdlg, int idCtrl, HWND hwndCtl, UINT codeNotify)
 	case IDCANCEL:
 		{
 			// Don't let ESC close dialog.
+			vaDBG1(_T("SimpleCreateFile: Not calling EndDialog() on IDOK or IDCANCEL"));
+
 			// EndDialog(hdlg, idCtrl); 
 			break;
 		}
