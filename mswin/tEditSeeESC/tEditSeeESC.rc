@@ -33,26 +33,25 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 // remains consistent on all systems.
 IDI_WINMAIN             ICON                    "tEditSeeESC.ico"
 
+
 /////////////////////////////////////////////////////////////////////////////
 //
 // Dialog
 //
 
-IDD_WINMAIN DIALOGEX 0, 0, 256, 116
+IDD_WINMAIN DIALOGEX 0, 0, 279, 138
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CENTER | WS_MINIMIZEBOX | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "tEditSeeESC"
 FONT 8, "MS Shell Dlg", 0, 0, 0x0
 BEGIN
-    CTEXT           "Demo",IDC_LABEL1,4,4,245,12,SS_CENTERIMAGE
-    EDITTEXT        IDC_EDIT_LOGMSG,4,20,248,76,ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL
-    PUSHBUTTON      "Button1",IDC_BUTTON1,104,98,50,14
+    LTEXT           "Single-line editbox:",IDC_LBL_SingleLine,4,6,120,8
+    EDITTEXT        IDC_EDT_SingleLine,4,18,117,14,ES_AUTOHSCROLL
+    CONTROL         "Capture ESC with DLGC_WANTALLKEYS",IDC_CKB_CaptureESC,
+                    "Button",BS_AUTOCHECKBOX | WS_TABSTOP,129,20,146,10
+    LTEXT           "Multiline editbox:",IDC_LBL_MultiLine,4,41,124,12
+    EDITTEXT        IDC_EDT_MultiLine,4,54,271,63,ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL
+    DEFPUSHBUTTON   "CLOSE",IDOK,114,120,50,14
 END
-
-
-
-
-
-
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -66,9 +65,9 @@ BEGIN
     IDD_WINMAIN, DIALOG
     BEGIN
         LEFTMARGIN, 4
-        RIGHTMARGIN, 252
+        RIGHTMARGIN, 275
         TOPMARGIN, 4
-        BOTTOMMARGIN, 112
+        BOTTOMMARGIN, 134
     END
 END
 #endif    // APSTUDIO_INVOKED
@@ -102,6 +101,17 @@ BEGIN
 END
 
 #endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// AFX_DIALOG_LAYOUT
+//
+
+IDD_WINMAIN AFX_DIALOG_LAYOUT
+BEGIN
+    0
+END
 
 #endif    // English (United States) resources
 /////////////////////////////////////////////////////////////////////////////
