@@ -1,0 +1,28 @@
+#include "iversion.h"
+
+1 VERSIONINFO
+FileVersion    tEditSeeESC_VMAJOR, tEditSeeESC_VMINOR, tEditSeeESC_VPATCH, tEditSeeESC_VTAIL
+ProductVersion tEditSeeESC_VMAJOR, tEditSeeESC_VMINOR, tEditSeeESC_VPATCH, tEditSeeESC_VTAIL
+{
+    BLOCK "StringFileInfo"
+    {
+        BLOCK "040904E4"
+        //language ID = U.S. English, char set = Windows, Multilingual
+        {
+            VALUE "CompanyName", "Public Domain"
+            VALUE "ProductName",     tEditSeeESC_NAME
+            VALUE "FileDescription", tEditSeeESC_NAME
+            VALUE "FileVersion",    tEditSeeESC_VMAJORs "." tEditSeeESC_VMINORs "." tEditSeeESC_VPATCHs
+            VALUE "ProductVersion",    tEditSeeESC_VMAJORs "." tEditSeeESC_VMINORs "." tEditSeeESC_VPATCHs
+            VALUE "LegalCopyright",    "Public domain"
+            VALUE "OriginalFilename" , tEditSeeESC_NAME ".exe"
+            VALUE "InternalName", tEditSeeESC_NAME ".exe"
+            VALUE "Comments","Presented by public domain"
+        }
+    }
+
+    BLOCK "VarFileInfo"
+    {
+        VALUE "Translation", 0x0409, 1252
+    }
+}
