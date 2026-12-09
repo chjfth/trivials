@@ -55,10 +55,13 @@ protected:
 
 		if (uMsg == WM_GETDLGCODE)
 		{
-			vaDBG2(_T("Editbox(0x%X)%c see WM_GETDLGCODE for VK=%s, lpMSG(%s)"),
+			vaDBG2(_T("Editbox(0x%X)%c see WM_GETDLGCODE for VK=%s, lpMSG.message:%s"),
 				PtrToUint(hwnd), is_multiline?'M':'S',
 				ITCSnv(vkcode, itc::VK_xxx), 
-				lParam?_T("yes"):_T("no"));
+				lParam ? ITCSnv(((MSG*)lParam)->message, itc::WM_xxx) : _T("null")
+				); 
+				// -- lParam->message is the triggering keyboard message for this WM_GETDLGCODE,
+				//    which can be WM_KEYDOWN or WM_CHAR.
 		}
 		else if (uMsg == WM_KEYDOWN)
 		{
@@ -99,8 +102,10 @@ protected:
 			{ 
 				if((dlgc & DLGC_WANTALLKEYS)==0)
 				{
-					vaDBG1(_T("tEditSeeESC: Append DLGC_WANTALLKEYS(0x%X) by GUI user request."), DLGC_WANTALLKEYS);
 					lret |= DLGC_WANTALLKEYS; // enable for single-line editbox
+
+					vaDBG1(_T("tEditSeeESC: Append DLGC_WANTALLKEYS(0x%X) by GUI user request. Final DLGC=0x%X."), 
+						DLGC_WANTALLKEYS, lret);
 				}
 			}
 		}

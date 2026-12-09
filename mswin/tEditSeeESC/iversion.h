@@ -3,7 +3,7 @@
 
 #define tEditSeeESC_VMAJOR 1
 #define tEditSeeESC_VMINOR 0
-#define tEditSeeESC_VPATCH 1
+#define tEditSeeESC_VPATCH 2
 #define tEditSeeESC_VTAIL  0
 
 #define tEditSeeESCstr__(n) #n
