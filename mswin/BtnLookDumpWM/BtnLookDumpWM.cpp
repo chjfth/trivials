@@ -39,7 +39,7 @@ link /debug BtnLookDumpWM.obj BtnLookDumpWM.res kernel32.lib user32.lib gdi32.li
 #include <CHHI_vaDBG_enter.h>  // obscure some vaDBG functions
 
 
-#define VER_STR "1.6"
+#define VER_STR "1.7"
 
 //////// WM_xxx tracking code >>>>
 
@@ -172,10 +172,12 @@ int WINAPI _tWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 
 	TCHAR szClassName[40] = {}; // window class name "Edit", "Button" etc
 	HWND hwnd_mytop = hwnd;
+	int countgm = 0;
 
 	while (1)
 	{
-		vaDBG3(_T("GetMessage() >>>"));
+		countgm++;
+		vaDBG3(_T("GetMessage(#%d) >>>"), countgm);
 		
 		g_inside_getmessage = true;
 		BOOL succ = GetMessage (&msg, NULL, 0, 0);
@@ -197,7 +199,8 @@ int WINAPI _tWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 		szClassName[0] = '\0';
 		GetClassName(msg.hwnd, szClassName, ARRAYSIZE(szClassName));
 
-		vaDBG3(_T("GetMessage() <<< got %s (hwnd=0x%X, \"%s\") %s"),
+		vaDBG3(_T("GetMessage(#%d) <<< got %s (hwnd=0x%X, \"%s\") %s"),
+			countgm,
 			ITCSnv(msg.message, itc::WM_xxx), 
 			Ptr2Uint(msg.hwnd), szClassName, // (hwnd=0x%X, "%s")
 			trait // %s
