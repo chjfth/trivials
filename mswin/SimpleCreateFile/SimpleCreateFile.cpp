@@ -68,16 +68,16 @@ void Cf_SetDefaultParams(HWND hdlg)
 	
 	SetDlgItemText(hdlg, IDE_lpFileName, _T("NewFile1.txt"));
 	
-	_sntprintf_s(tbuf, _TRUNCATE, _T("0x%X"), GENERIC_READ|GENERIC_WRITE);
+	snTprintf(tbuf, _T("0x%X"), GENERIC_READ|GENERIC_WRITE);
 	SetDlgItemText(hdlg, IDE_dwDesiredAccess, tbuf);
 
-	_sntprintf_s(tbuf, _TRUNCATE, _T("0x%X"), FILE_SHARE_READ|FILE_SHARE_WRITE);
+	snTprintf(tbuf, _T("0x%X"), FILE_SHARE_READ|FILE_SHARE_WRITE);
 	SetDlgItemText(hdlg, IDE_dwShareMode, tbuf);
 
-	_sntprintf_s(tbuf, _TRUNCATE, _T("%u"), CREATE_ALWAYS);
+	snTprintf(tbuf, _T("%u"), CREATE_NEW);
 	SetDlgItemText(hdlg, IDE_dwCreationDisposition, tbuf);
 
-	_sntprintf_s(tbuf, _TRUNCATE, _T("0x%X"), 0);
+	snTprintf(tbuf, _T("0x%X"), 0);
 	SetDlgItemText(hdlg, IDE_dwFlagsAndAttributes, tbuf);
 
 	//// 
@@ -124,7 +124,7 @@ const TCHAR* Cf_GetContentTooltipText(HWND hwndUic,
 		DWORD dwDesiredAccess = get_EditboxValue(hdlg, IDE_dwDesiredAccess);
 		if(dwDesiredAccess!=-1)
 		{
-			_sntprintf_s(s_text, _TRUNCATE, 
+			snTprintf(s_text, 
 				_T("dwDesiredAccess=0x%X (interpret as %s):\r\n")
 				_T("%s")
 				, 
@@ -133,7 +133,7 @@ const TCHAR* Cf_GetContentTooltipText(HWND hwndUic,
 		}
 		else
 		{	// A value larger than 32bit(eg 0xC00012345) could results.
-			_sntprintf_s(s_text, _TRUNCATE, _T("dwDesiredAccess=0x%X (bad value)"), dwDesiredAccess);
+			snTprintf(s_text, _T("dwDesiredAccess=0x%X (bad value)"), dwDesiredAccess);
 		}
 		return s_text;
 	}
@@ -145,14 +145,14 @@ const TCHAR* Cf_GetContentTooltipText(HWND hwndUic,
 		DWORD dwShareMode = get_EditboxValue(hdlg, IDE_dwShareMode);
 		if(dwShareMode!=-1)
 		{
-			_sntprintf_s(s_text, _TRUNCATE, 
+			snTprintf(s_text, 
 				_T("dwShareMode=0x%02X:\r\n%s"), 
 				dwShareMode, 
 				ITCSvn__(dwShareMode, itc::dwShareMode, valfmt, sep));
 		}
 		else
 		{
-			_sntprintf_s(s_text, _TRUNCATE, _T("dwShareMode=0x%X (bad value)"), dwShareMode);
+			snTprintf(s_text, _T("dwShareMode=0x%X (bad value)"), dwShareMode);
 		}
 		return s_text;
 	}
@@ -164,14 +164,14 @@ const TCHAR* Cf_GetContentTooltipText(HWND hwndUic,
 		DWORD dwCreationDisposition = get_EditboxValue(hdlg, IDE_dwCreationDisposition);
 		if(dwCreationDisposition!=-1)
 		{
-			_sntprintf_s(s_text, _TRUNCATE, 
+			snTprintf(s_text, 
 				_T("dwCreationDisposition=%u\r\n%s"), 
 				dwCreationDisposition, 
 				ITCSvn__(dwCreationDisposition, itc::dwCreationDisposition, valfmt, sep));
 		}
 		else
 		{
-			_sntprintf_s(s_text, _TRUNCATE, _T("dwCreationDisposition=0x%X (bad value)"), dwCreationDisposition);
+			snTprintf(s_text, _T("dwCreationDisposition=0x%X (bad value)"), dwCreationDisposition);
 		}
 		return s_text;
 	}
@@ -183,14 +183,14 @@ const TCHAR* Cf_GetContentTooltipText(HWND hwndUic,
 		DWORD dwFlagsAndAttributes = get_EditboxValue(hdlg, IDE_dwFlagsAndAttributes);
 		if(dwFlagsAndAttributes!=-1)
 		{
-			_sntprintf_s(s_text, _TRUNCATE, 
+			snTprintf(s_text, 
 				_T("dwFlagsAndAttributes=0x%X\r\n%s"),
 				dwFlagsAndAttributes, 
 				ITCSvn__(dwFlagsAndAttributes, itc::dwFlagsAndAttributes, valfmt, sep));
 		}
 		else
 		{
-			_sntprintf_s(s_text, _TRUNCATE, _T("dwFlagsAndAttributes=0x%X (bad value)"), dwFlagsAndAttributes);
+			snTprintf(s_text, _T("dwFlagsAndAttributes=0x%X (bad value)"), dwFlagsAndAttributes);
 		}
 		return s_text;
 	}
@@ -422,7 +422,7 @@ bool do_SaveIni(HWND hdlg, const TCHAR *inipath_input)
 	BOOL isMakeSparse = Button_GetCheck(GetDlgItem(hdlg, IDCKB_MakeSparse));
 
 	TCHAR initext[MaxPathBig+400] = _T("");
-	_sntprintf_s(initext, _TRUNCATE, 
+	snTprintf(initext, 
 		_T("[global]\r\n")
 		_T("lpFileName=%s\r\n")
 		_T("dwDesiredAccess=%s\r\n")
@@ -660,7 +660,7 @@ static void Dlg_EnableJULayout(HWND hdlg)
 
 BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam) 
 {
-	SNDMSG(hdlg, WM_SETICON, TRUE, (LPARAM)LoadIcon(GetWindowInstance(hdlg), MAKEINTRESOURCE(IDI_WINMAIN)));
+	util_SetWindowIcon(hdlg, MAKEINTRESOURCE(IDI_WINMAIN));
 
 	DlgPrivate_st *prdata = (DlgPrivate_st*)lParam;
 	SetWindowLongPtr(hdlg, DWLP_USER, (LONG_PTR)prdata);
@@ -684,7 +684,7 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 		);
 
 	TCHAR szDefaultIni[MAX_PATH] = {};
-	_sntprintf_s(szDefaultIni, _TRUNCATE, _T("%s.ini"), GetExeStemname());
+	snTprintf(szDefaultIni, _T("%s.ini"), GetExeStemname());
 	ComboBox_AddString(hcbx, szDefaultIni);
 	ComboBox_SetText(hcbx, szDefaultIni);
 
