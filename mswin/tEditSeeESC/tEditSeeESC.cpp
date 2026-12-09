@@ -55,13 +55,35 @@ protected:
 
 		if (uMsg == WM_GETDLGCODE)
 		{
-			vaDBG2(_T("Editbox(0x%X)%c see WM_GETDLGCODE for VK=%s, lpMSG.message:%s"),
-				PtrToUint(hwnd), is_multiline?'M':'S',
-				ITCSnv(vkcode, itc::VK_xxx), 
-				lParam ? ITCSnv(((MSG*)lParam)->message, itc::WM_xxx) : _T("null")
-				); 
-				// -- lParam->message is the triggering keyboard message for this WM_GETDLGCODE,
-				//    which can be WM_KEYDOWN or WM_CHAR.
+			UINT dueto_wm = lParam ? ((MSG*)lParam)->message : 0;
+			// -- If not-zero, lParam->message is the triggering keyboard message ,
+			//    for this WM_GETDLGCODE, which can be WM_KEYDOWN or WM_CHAR.
+
+			if(dueto_wm==0)
+			{
+				vaDBG2(_T("Editbox(0x%X)%c see pure-query WM_GETDLGCODE."), 
+					PtrToUint(hwnd), is_multiline?'M':'S');
+			}
+			else if(dueto_wm==WM_KEYDOWN)
+			{
+				vaDBG2(_T("Editbox(0x%X)%c see WM_GETDLGCODE due to WM_KEYDOWN, VK=%s"),
+					PtrToUint(hwnd), is_multiline?'M':'S',
+					ITCSnv(vkcode, itc::VK_xxx));
+			}
+			else if(dueto_wm==WM_CHAR)
+			{
+				vaDBG2(_T("Editbox(0x%X)%c see WM_GETDLGCODE due to WM_CHAR, charcode=%d(0x%X)'%c'"),
+					PtrToUint(hwnd), is_multiline?'M':'S',
+					wParam, wParam, // charcode
+					wParam // '%c'
+					);
+			}
+			else
+			{
+				vaDBG2(_T("PANIC! Editbox(0x%X)%c see WM_GETDLGCODE due to %s"),
+					PtrToUint(hwnd), is_multiline?'M':'S',
+					ITCSnv(dueto_wm, itc::WM_xxx));
+			}
 		}
 		else if (uMsg == WM_KEYDOWN)
 		{
@@ -95,7 +117,7 @@ protected:
 		if (uMsg == WM_GETDLGCODE)
 		{
 			UINT dlgc = (UINT)lret;
-			vaDBG2(_T("DefSubclassProc() responds WM_GETDLGCODE with DLGC=0x%X %s"), 
+			vaDBG2(_T("DefSubclassProc() responds WM_GETDLGCODE with DLGC=0x%X : %s"), 
 				dlgc, ITCSvn(dlgc, itc::DLGC_xxx));
 
 			if(m_isWantEsc && vkcode==VK_ESCAPE)
