@@ -35,9 +35,8 @@ link /debug BtnLookDumpWM.obj BtnLookDumpWM.res kernel32.lib user32.lib gdi32.li
 #include <mswin/utils_wingui.h>
 #include <mswin/WinUser.itc.h>
 
-#ifndef BtnLookDumpWM_DEBUG
-#include <CHHI_vaDBG_hide.h> // Suppress/invalidate vaDBG macros, from now on
-#endif
+#define  vaDBG_MAX_LEVEL       BtnLookDumpWM_DEBUG
+#include <CHHI_vaDBG_enter.h>  // obscure some vaDBG functions
 
 
 #define VER_STR "1.6"
@@ -341,6 +340,3 @@ INT_PTR CALLBACK AboutDlgProc(HWND hDlg, UINT message,
 	return FALSE;
 }
 
-#ifndef BtnLookDumpWM_DEBUG
-#include <CHHI_vaDBG_show.h> // Now restore vaDBG macros
-#endif
