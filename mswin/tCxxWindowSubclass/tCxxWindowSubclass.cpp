@@ -5,12 +5,14 @@
 #include <stdio.h>
 #include <crtdbg.h>
 
+#include <msvc_extras.h>
+
 #include "resource.h"
 
 #include "iversion.h"
 
 #define CHHI_ALL_IMPL
-#define CxxWindowSubclass_DEBUG
+#define CxxWindowSubclass_DEBUG 2
 
 #include <CHHI_vaDBG_is_vaDbgTs.h>
 
@@ -239,11 +241,18 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int)
 
 	InitCommonControls(); // WinXP requires this, to work with Visual-style manifest
 
-	const TCHAR *szfullcmdline = GetCommandLine();
-	vaDbgTs(_T("GetCommandLine() = %s"), szfullcmdline);
+	MSVCRT_MemCheckStart(foo);
 
 	DlgPrivate_st dlgdata = { _T("Hello.\r\nPrivate string here.") };
 	DialogBoxParam(hinstExe, MAKEINTRESOURCE(IDD_WINMAIN), NULL, UserDlgProc, (LPARAM)&dlgdata);
 
-	return 0;
+	bool isleak = MSVCRT_MemCheckEnd_IsLeak(foo);
+	if (isleak) {
+		vaDbgTs(_T("Memleak in my C++ code!!!\n"));
+		return 4;
+	}
+	else {
+		vaDbgTs(_T("(No memleak.)\n"));
+		return 0;
+	}
 }
