@@ -27,7 +27,7 @@ HINSTANCE g_hinstExe;
 
 //////// WM_xxx tracking code >>>>
 
-int g_nestlv = 0; // WM_xxx nested level
+int g_wndproc_nestlv = 0; // WM_xxx nested level
 int g_wndproc_count = 0;
 bool g_inside_getmessage = false;
 
@@ -64,7 +64,7 @@ public:
 private:
 	void DumpOne(bool is_enter)
 	{
-		vaDBG3(_T("<%c>[#%-3d]%s[*%d] %s %s"),
+		vaDBG3(_T("<%c>[#%-4d]%s[*%d] %s %s"),
 			g_inside_getmessage ? _T('i') : _T('o'), // <%c> : 'i/o': inside/outsiude GetMessage()
 			m_nowcount, get_indents(mr_nestlv), mr_nestlv, // [#%d]%s[*%d]
 			is_enter ? _T(">>> Enter") : _T("<<< Leave"), // %s : Enter or Leave
@@ -86,7 +86,7 @@ protected:
 	virtual LRESULT SubWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) cxx11_override
 	{
 		//////// WM_xxx tracking code >>>>
-		AutoNestCount nestcount(g_wndproc_count, g_nestlv, uMsg);
+		AutoNestCount nestcount(g_wndproc_count, g_wndproc_nestlv, uMsg);
 		//////// WM_xxx tracking code <<<<
 
 		LRESULT lret = DefSubclassProc(hwnd, uMsg, wParam, lParam);
@@ -109,7 +109,7 @@ void Dlg_OnCommand(HWND hdlg, int id, HWND hwndCtl, UINT codeNotify)
 	{{
 	case IDC_BUTTON1:
 	{
-		InvalidateRect(GetDlgItem(hdlg, IDC_LABEL1), NULL, TRUE);
+		HFONT hfont = (HFONT)::SendMessage(hdlg, WM_GETFONT, 0, 0);
 		break;
 	}
 	case IDOK:
@@ -151,8 +151,94 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 	return FALSE; // FALSE to let Dlg-manager respect our SetFocus().
 }
 
+class AutoNestDlg
+{
+public:
+	AutoNestDlg(int& msgcount, int& nestlv, UINT msg)
+		: mr_msgcount(msgcount), mr_nestlv(nestlv), m_msg(msg)
+	{
+		mr_msgcount++;
+		m_nowcount = mr_msgcount;
+
+		m_wndproc_nestlv = g_wndproc_nestlv;
+//		m_wndproc_count = g_wndproc_count;
+
+/*
+		if(m_wndproc_count>0)
+		{
+			if(s_diff_wndproc==0)
+				s_diff_wndproc = m_nowcount - m_wndproc_count;
+			else
+			{
+				// Verify that ONE WndProc call matches ONE UserDlgProc call.
+				// No! This is not always true.
+				// assert(s_diff_wndproc == m_nowcount - g_wndproc_count);
+			}
+		}
+*/
+
+		mr_nestlv++;
+		DumpOne(true);
+	}
+	~AutoNestDlg()
+	{
+		DumpOne(false);
+		mr_nestlv--;
+	}
+
+private:
+	void DumpOne(bool is_enter)
+	{
+		int dlg_nestlv = m_wndproc_nestlv; // - 1 + mr_nestlv;
+		
+		int diff_indents = m_wndproc_nestlv - mr_nestlv;
+		//int diff_msgcount = (m_wndproc_count + mr_nestlv - m_wndproc_nestlv)  - (m_nowcount - s_diff_wndproc);
+		
+		vaDBG3(_T("<%c>%-7.7s%s{*%d} %s %s {#%d}"),
+			g_inside_getmessage ? _T('i') : _T('o'), // <%c> : 'i/o': inside/outsiude GetMessage()
+			sget_diff_msghint(diff_indents), get_indents(dlg_nestlv), dlg_nestlv, // %.7s%s{*%d}
+			is_enter ? _T("--> enter") : _T("<-- leave"), // %s : Enter or Leave
+			SdringGetLower(ITCSnv(m_msg, itc::WM_xxx)).c_str(), // %s WM_xxx name and value
+			mr_msgcount// {#%d}
+			);
+	}
+
+	const TCHAR *sget_diff_msghint(int diff)
+	{
+		static TCHAR s_ret[20];
+		if(diff==0)
+			s_ret[0] = '\0';
+		else
+			snTprintf(s_ret, _T(" %+d"), diff);
+		return s_ret;
+	}
+
+private:
+	int& mr_msgcount;
+	int& mr_nestlv;
+	int m_nowcount;
+	UINT m_msg;
+
+	int m_wndproc_nestlv;
+	int m_wndproc_count;
+
+private:
+//	static int s_diff_wndproc;
+};
+//
+//int AutoNestDlg::s_diff_wndproc = 0;
+
+
 INT_PTR WINAPI UserDlgProc(HWND hdlg, UINT uMsg, WPARAM wParam, LPARAM lParam) 
 {
+
+	static int s_dlgproc_count = 0;
+	static int s_nestlv = 0;
+
+	//////// WM_xxx tracking code >>>>
+	AutoNestDlg nestcount(s_dlgproc_count, s_nestlv, uMsg);
+	//////// WM_xxx tracking code <<<<
+
 	switch (uMsg) 
 	{
 		HANDLE_dlgMSG(hdlg, WM_INITDIALOG,    Dlg_OnInitDialog);
@@ -167,6 +253,8 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow
 	g_hinstExe = hinstExe;
 
 	InitCommonControls(); // WinXP requires this, to work with Visual-style manifest
+
+	vaDbgTs_set_seq_width(5);
 
 	DlgPrivate_st dlgdata = { };
 	HWND hdlgbox = CreateDialogParam(hinstExe, MAKEINTRESOURCE(IDD_WINMAIN), NULL, 
@@ -218,7 +306,7 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow
 		szClassName[0] = '\0';
 		GetClassName(msg.hwnd, szClassName, ARRAYSIZE(szClassName));
 
-		vaDBG3(_T("GetMessage(#%d) <<< got %s (hwnd=0x%X, \"%s\") %s"),
+		vaDBG3(_T("GetMessage(#%d) <<< Got %s (hwnd=0x%X, \"%s\") %s"),
 			countgm,
 			ITCSnv(msg.message, itc::WM_xxx),
 			Ptr2Uint(msg.hwnd), szClassName, // (hwnd=0x%X, "%s")

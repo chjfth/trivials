@@ -200,7 +200,7 @@ int WINAPI _tWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 		szClassName[0] = '\0';
 		GetClassName(msg.hwnd, szClassName, ARRAYSIZE(szClassName));
 
-		vaDBG3(_T("GetMessage(#%d) <<< got %s (hwnd=0x%X, \"%s\") %s"),
+		vaDBG3(_T("GetMessage(#%d) <<< Got %s (hwnd=0x%X, \"%s\") %s"),
 			countgm,
 			ITCSnv(msg.message, itc::WM_xxx), 
 			Ptr2Uint(msg.hwnd), szClassName, // (hwnd=0x%X, "%s")
