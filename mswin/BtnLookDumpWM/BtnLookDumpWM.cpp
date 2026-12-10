@@ -44,7 +44,7 @@ link /debug BtnLookDumpWM.obj BtnLookDumpWM.res kernel32.lib user32.lib gdi32.li
 //////// WM_xxx tracking code >>>>
 
 int g_nestlv = 0; // WM_xxx nested level
-int g_msgcount = 0;
+int g_wndproc_count = 0;
 bool g_inside_getmessage = false;
 
 const TCHAR* get_indents(int nestlv)
@@ -129,9 +129,7 @@ int WINAPI _tWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	InitCommonControls(); // WinXP requires this, to work with Visual-style manifest
 
 	static TCHAR szAppName[] = TEXT ("BtnLook") ;
-	HWND         hwnd ;
-	MSG          msg ;
-	WNDCLASS     wndclass ;
+	WNDCLASS     wndclass = {};
 
 	wndclass.style         = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS ;
 	wndclass.lpfnWndProc   = WndProc ;
@@ -154,7 +152,7 @@ int WINAPI _tWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	const int client_width = util_SimpleSysDpiScale(540);
 	const int client_height = util_SimpleSysDpiScale(410);
 
-	hwnd = CreateWindow (szAppName, 
+	HWND hwnd = CreateWindow (szAppName, 
 		TEXT("BtnLook"), // will modify later
 		WS_OVERLAPPEDWINDOW,
 		CW_USEDEFAULT, CW_USEDEFAULT,
@@ -170,6 +168,9 @@ int WINAPI _tWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 	ShowWindow (hwnd, nCmdShow) ;
 	UpdateWindow (hwnd) ;
 
+	//////// WM_xxx tracking code >>>>
+
+	MSG msg = {};
 	TCHAR szClassName[40] = {}; // window class name "Edit", "Button" etc
 	HWND hwnd_mytop = hwnd;
 	int countgm = 0;
@@ -180,7 +181,7 @@ int WINAPI _tWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 		vaDBG3(_T("GetMessage(#%d) >>>"), countgm);
 		
 		g_inside_getmessage = true;
-		BOOL succ = GetMessage (&msg, NULL, 0, 0);
+		BOOL got_msg = GetMessage (&msg, NULL, 0, 0);
 		g_inside_getmessage = false;
 
 		// Check msg.hwnd's traits
@@ -206,12 +207,14 @@ int WINAPI _tWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 			trait // %s
 			);
 
-		if(!succ)
+		if(!got_msg)
 			break;
 
 		TranslateMessage (&msg) ;
 		DispatchMessage (&msg) ;
 	}
+
+	//////// WM_xxx tracking code <<<<
 
 	return (int)msg.wParam ;
 }
@@ -220,7 +223,7 @@ int WINAPI _tWinMain (HINSTANCE hInstance, HINSTANCE hPrevInstance,
 LRESULT CALLBACK WndProc (HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
 	//////// WM_xxx tracking code >>>>
-	AutoNestCount nestcount(g_msgcount, g_nestlv, message);
+	AutoNestCount nestcount(g_wndproc_count, g_nestlv, message);
 	//////// WM_xxx tracking code <<<<
 
 	static HWND  hwndButton[NUM] ;

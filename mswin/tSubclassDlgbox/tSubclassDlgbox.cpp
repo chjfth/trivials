@@ -1,0 +1,253 @@
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <windowsx.h>
+#include <ShlObj-winxp-patch.h> // Enable this to avoid VC2015 tagGPFIDL_FLAGS warning
+#include <CommCtrl.h>
+#include <tchar.h>
+#include <stdio.h>
+#include "resource.h"
+
+#include "iversion.h"
+
+#define CHHI_ALL_IMPL
+
+#include <CHHI_vaDBG_is_vaDbgTs.h>
+#include <mswin/utils_env.h>
+#include <mswin/utils_wingui.h>
+#include <mswin/JULayout2.h>
+#include <mswin/CxxWindowSubclass.h>
+#include <mswin/WinUser.itc.h>
+
+
+#pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
+
+
+HINSTANCE g_hinstExe;
+
+
+//////// WM_xxx tracking code >>>>
+
+int g_nestlv = 0; // WM_xxx nested level
+int g_wndproc_count = 0;
+bool g_inside_getmessage = false;
+
+const TCHAR* get_indents(int nestlv)
+{
+	static TCHAR s_indents[40];
+
+	int i;
+	for (i = 0; i<nestlv - 1 && i<ARRAYSIZE(s_indents) - 1; i++)
+		s_indents[i] = ' ';
+
+	s_indents[i] = '\0';
+	return s_indents;
+}
+
+class AutoNestCount
+{
+public:
+	AutoNestCount(int& msgcount, int& nestlv, UINT msg)
+		: mr_msgcount(msgcount), mr_nestlv(nestlv), m_msg(msg)
+	{
+		mr_msgcount++;
+		m_nowcount = mr_msgcount;
+
+		mr_nestlv++;
+		DumpOne(true);
+	}
+	~AutoNestCount()
+	{
+		DumpOne(false);
+		mr_nestlv--;
+	}
+
+private:
+	void DumpOne(bool is_enter)
+	{
+		vaDBG3(_T("<%c>[#%-3d]%s[*%d] %s %s"),
+			g_inside_getmessage ? _T('i') : _T('o'), // <%c> : 'i/o': inside/outsiude GetMessage()
+			m_nowcount, get_indents(mr_nestlv), mr_nestlv, // [#%d]%s[*%d]
+			is_enter ? _T(">>> Enter") : _T("<<< Leave"), // %s : Enter or Leave
+			ITCSnv(m_msg, itc::WM_xxx) // %s WM_xxx name and value
+		);
+	}
+private:
+	int& mr_msgcount;
+	int& mr_nestlv;
+	int m_nowcount;
+	UINT m_msg;
+};
+
+//////// WM_xxx tracking code <<<<
+
+class DlgboxPeeker : public CxxWindowSubclass
+{
+protected:
+	virtual LRESULT SubWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) cxx11_override
+	{
+		//////// WM_xxx tracking code >>>>
+		AutoNestCount nestcount(g_wndproc_count, g_nestlv, uMsg);
+		//////// WM_xxx tracking code <<<<
+
+		LRESULT lret = DefSubclassProc(hwnd, uMsg, wParam, lParam);
+		return lret;
+	}
+};
+
+
+
+struct DlgPrivate_st
+{
+};
+
+
+void Dlg_OnCommand(HWND hdlg, int id, HWND hwndCtl, UINT codeNotify) 
+{
+	DlgPrivate_st &prdata = *(DlgPrivate_st*)GetWindowLongPtr(hdlg, DWLP_USER);
+
+	switch (id) 
+	{{
+	case IDC_BUTTON1:
+	{
+		InvalidateRect(GetDlgItem(hdlg, IDC_LABEL1), NULL, TRUE);
+		break;
+	}
+	case IDOK:
+	case IDCANCEL:
+	{
+		EndDialog(hdlg, id);
+		util_PostEndDialogMessage(hdlg);
+		break;
+	}
+	}}
+}
+
+static void Dlg_EnableJULayout(HWND hdlg)
+{
+	JULayout *jul = JULayout::EnableJULayout(hdlg);
+
+	jul->AnchorControl(0,0, 100,0, IDC_LABEL1);
+	jul->AnchorControl(0,0, 100,100, IDC_EDIT_LOGMSG);
+	jul->AnchorControl(50,100, 50,100, IDC_BUTTON1);
+
+	// If you add more controls(IDC_xxx) to the dialog, adjust them here.
+}
+
+BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam) 
+{
+	util_SetWindowIcon(hdlg, MAKEINTRESOURCE(IDI_WINMAIN));
+
+	DlgPrivate_st &prdata = *(DlgPrivate_st*)lParam;
+	SetWindowLongPtr(hdlg, DWLP_USER, (LONG_PTR)&prdata);
+	
+	vaSetWindowText(hdlg, _T("tSubclassDlgbox v%d.%d.%d"), 
+		tSubclassDlgbox_VMAJOR, tSubclassDlgbox_VMINOR, tSubclassDlgbox_VPATCH);
+	
+	vaSetDlgItemText(hdlg, IDC_EDIT_LOGMSG, _T("See debug channel for window message dump."));
+
+	Dlg_EnableJULayout(hdlg);
+
+	SetFocus(GetDlgItem(hdlg, IDC_BUTTON1));
+	return FALSE; // FALSE to let Dlg-manager respect our SetFocus().
+}
+
+INT_PTR WINAPI UserDlgProc(HWND hdlg, UINT uMsg, WPARAM wParam, LPARAM lParam) 
+{
+	switch (uMsg) 
+	{
+		HANDLE_dlgMSG(hdlg, WM_INITDIALOG,    Dlg_OnInitDialog);
+		HANDLE_dlgMSG(hdlg, WM_COMMAND,       Dlg_OnCommand);
+	}
+	return FALSE;
+}
+
+
+int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow)
+{
+	g_hinstExe = hinstExe;
+
+	InitCommonControls(); // WinXP requires this, to work with Visual-style manifest
+
+	DlgPrivate_st dlgdata = { };
+	HWND hdlgbox = CreateDialogParam(hinstExe, MAKEINTRESOURCE(IDD_WINMAIN), NULL, 
+		UserDlgProc, (LPARAM)&dlgdata);
+
+	if(!hdlgbox) {
+		vaMsgBox(NULL, MB_OK| MB_ICONERROR, NULL, _T("Unexpect! Dialogbox creation error!"));
+		return 4;
+	}
+	
+	CxxWindowSubclass::ReCode_et err = CxxWindowSubclass::E_Fail;
+	DlgboxPeeker *peeker = CxxWindowSubclass::FetchCxxobjFromHwnd<DlgboxPeeker>(
+		hdlgbox, _T("sig_DlgboxPeeker"), TRUE, &err);
+
+
+	ShowWindow(hdlgbox, nCmdShow); // need this to make it visible
+
+	const UINT WM_EndDlgbox = util_RegisterEndDialogMessage();
+
+	//////// WM_xxx tracking code >>>>
+
+	MSG msg = {};
+	TCHAR szClassName[40] = {}; // window class name "Edit", "Button" etc
+	HWND hwnd_mytop = hdlgbox;
+	int countgm = 0;
+
+	while (1)
+	{
+		countgm++;
+		vaDBG3(_T("GetMessage(#%d) >>>"), countgm);
+
+		g_inside_getmessage = true;
+		BOOL got_msg = GetMessage(&msg, NULL, 0, 0);
+		g_inside_getmessage = false;
+
+		// Check msg.hwnd's traits
+		HWND hwnd_root = GetAncestor(msg.hwnd, GA_ROOT);
+		const TCHAR *trait = _T("");
+		if (msg.hwnd == hwnd_mytop)
+			trait = _T("top");
+		else if (hwnd_root == hwnd_mytop)
+			trait = _T("child");
+		else
+		{
+			// Other top-level window, it could be a class="MSCTFIME UI"
+			trait = _T("other");
+		}
+
+		szClassName[0] = '\0';
+		GetClassName(msg.hwnd, szClassName, ARRAYSIZE(szClassName));
+
+		vaDBG3(_T("GetMessage(#%d) <<< got %s (hwnd=0x%X, \"%s\") %s"),
+			countgm,
+			ITCSnv(msg.message, itc::WM_xxx),
+			Ptr2Uint(msg.hwnd), szClassName, // (hwnd=0x%X, "%s")
+			trait // %s
+			);
+
+		if (!got_msg) // we got a WM_QUIT
+			break;
+
+		// Check modeless dialog End-message. Must do it before IsDialogMessage().
+		if (msg.message == WM_EndDlgbox)
+		{
+			if (util_IsEndDialog(hdlgbox))
+			{ 
+				DestroyWindow(hdlgbox);
+			}
+
+			PostQuitMessage(0);
+		}
+
+		// Relay window message to hdlgbox
+		if(IsDialogMessage(hdlgbox, &msg))
+			continue;
+		
+		TranslateMessage(&msg);
+		DispatchMessage(&msg);
+	}
+
+	//////// WM_xxx tracking code <<<<
+
+	return 0;
+}
