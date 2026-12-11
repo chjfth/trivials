@@ -10,7 +10,6 @@
 
 #define CHHI_ALL_IMPL
 #include <CHHI_DEBUG.h>
-#include <vaDbgTs.h>
 #include <CHHI_vaDBG_is_vaDbgTs.h>
 
 // These .h are from __chjcxx git-module
@@ -33,6 +32,10 @@
 #include "CxxDialogBase.h"
 
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
+
+#define vaDBG_MAX_LEVEL 3
+#include <CHHI_vaDBG_enter.h>
+
 
 namespace itc {
 ITC_MAKE_OBJECT(itc_WM_app_all, 
@@ -350,7 +353,7 @@ INT_PTR MainDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		// [2026-07-08] Chj note: When managing this dlgbox in EDX mode,
 		// and if we close the dlgbox, we can see uMsg==0 once, quite implicit.
 		// Verified on WinXP & Win10.
-		vaDbgTs(_T("[Note] In DialogProc(), we see uMsg==0. Just ignore it."));
+		vaDBG1(_T("[Note] In DialogProc(), we see uMsg==0. Just ignore it."));
 		return TRUE;
 	}
 
@@ -386,7 +389,7 @@ INT_PTR MainDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 	/* No need, just for test
 	if(uMsg==MM_MCINOTIFY)
 	{
-		vaDbgTs(_T("EXE got MM_MCINOTIFY, devid=%d , notifycode=%s"), 
+		vaDBG3(_T("EXE got MM_MCINOTIFY, devid=%d , notifycode=%s"), 
 			(LONG)lParam, ITCSvn((LONG)wParam, itc::MCI_NOTIFY_xxx));
 	}
 	*/
@@ -410,14 +413,16 @@ bool WinMain_PeekDlgBox(HINSTANCE hinstExe)
 
 	ShowWindow(hdlg, SW_SHOWNORMAL);
 
+	const UINT WM_EndDlgbox = util_RegisterEndDialogMessage();
 	TCHAR szClassName[40] = {};
 	MSG msg = {};
+
 	while(1) 
 	{
-		vaDbgTs(_T("GetMessage() >>>"));
+		vaDBG3(_T("GetMessage() >>>"));
 
 		g_inside_getmessage = true;
-		BOOL succMsg = GetMessage(&msg, NULL, 0, 0);
+		BOOL got_msg = GetMessage(&msg, NULL, 0, 0);
 		g_inside_getmessage = false;
 		
 		// Check msg.hwnd's traits
@@ -437,31 +442,35 @@ bool WinMain_PeekDlgBox(HINSTANCE hinstExe)
 		szClassName[0] = '\0';
 		GetClassName(msg.hwnd, szClassName, ARRAYSIZE(szClassName));
 
-		vaDbgTs(_T("GetMessage() <<< got %s (hwnd=0x%X \"%s\") %s"), 
+		vaDBG3(_T("GetMessage() <<< got %s (hwnd=0x%X \"%s\") %s"), 
 			ITCSnv(msg.message, itc::itc_WM_app_all), 
 			Ptr2Uint(msg.hwnd), szClassName, // (hwnd=0x%X "%s")
 			trait // %s
 			);
 
-		if(util_IsEndDialog(hdlg, msg))
-		{
-			// We get dlgbox kill request, so kill it.
-			BOOL succ = DestroyWindow(hdlg);
-			if(succ)
-				vaDbgTs(_T("DestroyWindow(0x%X) success."), Ptr2Uint(hdlg));
-			else
-				vaDbgTs(_T("DestroyWindow(0x%X) fail! WinErr=%s"), Ptr2Uint(hdlg), ITCS_WinError);
-			break; 
-		}
-
-		if(!succMsg)
+		if(!got_msg) // we got a WM_QUIT
 			break;
 
-		vaDbgTs(_T("IsDialogMessage() >>>"));
+		if (msg.message == WM_EndDlgbox)
+		{
+			if (util_IsEndDialog(hdlg))
+			{ 
+				// We get dlgbox kill request, so kill it.
+				BOOL succ = DestroyWindow(hdlg);
+				if(succ)
+					vaDBG1(_T("DestroyWindow(0x%X) success."), Ptr2Uint(hdlg));
+				else
+					vaDBG1(_T("DestroyWindow(0x%X) fail! WinErr=%s"), Ptr2Uint(hdlg), ITCS_WinError);
+			}
+
+			PostQuitMessage(0);
+		}
+
+		vaDBG3(_T("IsDialogMessage() >>>"));
 
 		BOOL isdlgmsg = IsDialogMessage(hdlg, &msg);
 
-		vaDbgTs(_T("IsDialogMessage() <<< %s"), isdlgmsg?_T("(was yes)"):_T(""));
+		vaDBG3(_T("IsDialogMessage() <<< %s"), isdlgmsg?_T("(was yes)"):_T(""));
 
 		if(isdlgmsg)
 			continue;
