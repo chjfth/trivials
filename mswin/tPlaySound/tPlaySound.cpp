@@ -39,14 +39,12 @@
 
 
 namespace itc {
-ITC_MAKE_OBJECT(itc_WM_app_all, 
+ITC_MAKE_OBJECT_NOW(itc_WM_app_all, 
 	new Enum2Val_merge(
 		_e2v_MM_xxx_winmsg, N_e2v_MM_xxx_winmsg,
 		_e2v_WM_xxx, N_e2v_WM_xxx,
 		nullptr, 0) // this Enum2Val_merge object will not be deleted, by design
 	, ITCF_HEX1B)
-
-static auto itc_WM_app_all__init = ITCSnv(0, itc::itc_WM_app_all);
 } // itc
 
 bool g_isEdx = false; // EDX special, Evclip 20260708.5
@@ -493,7 +491,7 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int)
 
 	InitCommonControls(); // WinXP requires this, to work with Visual-style manifest
 
-	_CrtSetBreakAlloc(50);
+	//_CrtSetBreakAlloc(50);
 
 	MSVCRT_MemCheckStart(foo);
 
