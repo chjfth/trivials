@@ -9,13 +9,9 @@
 // these same macro values. Different CHHI debug macro values will
 // cause different .cpp to see different C++ template code.
 
-#define vaDBG_MAX_LEVEL 2 // use 3 to see most verbose vaDBG output
-
-#define DigClock2_DEBUG
-
-#define Editbox_EnableKbdAdjustNumber_DEBUG
-#define SimpleIni_DEBUG
-#define SimpleIniEx_DEBUG
-#define DataXIni_DEBUG
+#define Editbox_EnableKbdAdjustNumber_DEBUG 1
+#define SimpleIni_DEBUG 1
+#define SimpleIniEx_DEBUG 1
+#define DataXIni_DEBUG 1
 
 #endif

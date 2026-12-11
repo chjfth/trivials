@@ -420,7 +420,7 @@ int _tmain(int argc, TCHAR* argv[])
 		return 4;
 	}
 	else {
-		printf("Success.\n");
+		printf("(No mem-leak.)\n");
 		return 0;
 	}
 }

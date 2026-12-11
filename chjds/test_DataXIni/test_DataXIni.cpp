@@ -72,7 +72,7 @@ bool do_test1()
 	//
 
 	DataXIni xini;
-	xini.LoadIni(&inidst, 1);
+	xini.LoadIni(&inidst, 1, true);
 
 	DataXString_AutoSaveIni<bool> isShowTitle(xini, secname, _T("IsShowTitle"), _T("false"));
 
