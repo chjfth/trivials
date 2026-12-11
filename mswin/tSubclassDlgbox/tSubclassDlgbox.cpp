@@ -12,6 +12,7 @@
 #define CHHI_ALL_IMPL
 
 #include <CHHI_vaDBG_is_vaDbgTs.h>
+#include <msvc_extras.h>
 #include <mswin/utils_env.h>
 #include <mswin/utils_wingui.h>
 #include <mswin/JULayout2.h>
@@ -248,16 +249,12 @@ INT_PTR WINAPI UserDlgProc(HWND hdlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 }
 
 
-int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow)
+int WINAPI in_tWinMain(PTSTR szParams, int nCmdShow)
 {
-	g_hinstExe = hinstExe;
-
-	InitCommonControls(); // WinXP requires this, to work with Visual-style manifest
-
 	vaDbgTs_set_seq_width(5);
 
 	DlgPrivate_st dlgdata = { };
-	HWND hdlgbox = CreateDialogParam(hinstExe, MAKEINTRESOURCE(IDD_WINMAIN), NULL, 
+	HWND hdlgbox = CreateDialogParam(g_hinstExe, MAKEINTRESOURCE(IDD_WINMAIN), NULL, 
 		UserDlgProc, (LPARAM)&dlgdata);
 
 	if(!hdlgbox) {
@@ -338,4 +335,27 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow
 	//////// WM_xxx tracking code <<<<
 
 	return 0;
+}
+
+int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow)
+{
+	g_hinstExe = hinstExe;
+
+	InitCommonControls(); // WinXP requires this, to work with Visual-style manifest
+
+	MSVCRT_MemCheckStart(foo);
+
+	int ret = in_tWinMain(szParams, nCmdShow);
+
+	bool isleak = MSVCRT_MemCheckEnd_IsLeak(foo);
+	if (isleak) {
+		OutputDebugString(_T("Memleak in my C++ code!!!\n"));
+		return 4;
+	}
+	else {
+		OutputDebugString(_T("(No memleak.)\n"));
+		return 0;
+	}
+
+	return ret;
 }

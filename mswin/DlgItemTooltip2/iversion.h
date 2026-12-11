@@ -3,7 +3,7 @@
 
 #define DlgItemTooltip2_VMAJOR 2
 #define DlgItemTooltip2_VMINOR 0
-#define DlgItemTooltip2_VPATCH 0
+#define DlgItemTooltip2_VPATCH 1
 #define DlgItemTooltip2_VTAIL  0
 
 #define DlgItemTooltip2str__(n) #n

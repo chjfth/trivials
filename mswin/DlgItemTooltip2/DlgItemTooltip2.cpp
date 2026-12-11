@@ -16,7 +16,7 @@
 
 #define CHHI_ALL_IMPL
 
-#include <vaDbgTs.h>
+#include <CHHI_vaDBG_is_vaDbgTs.h>
 #include <mswin/utils_wingui.h>
 
 #include <mswin/JULayout2.h>
@@ -27,6 +27,17 @@
 using namespace itc;
 
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
+
+
+/*
+#define vaDBG_SEE_SYSWIDE // optional
+
+#pragma push_macro("vaDBG_MAX_LEVEL")  
+#undef   vaDBG_MAX_LEVEL
+#define  vaDBG_MAX_LEVEL       DlgItemTooltip2_DEBUG
+#include <CHHI_vaDBG_enter.h>  // obscure some vaDBG functions
+*/
+
 
 HINSTANCE g_hinstExe;
 
@@ -137,7 +148,7 @@ LRESULT OnTooltipShow(HWND hdlg, NMHDR *pnm)
 
 LRESULT Dlg_OnNotify(HWND hdlg, int idFrom, NMHDR *pnm)
 {
-	vaDbgTs(_T("Dlg_OnNotify() idFrom=%d(0x%X) , code=%s"),
+	vaDBG4(_T("Dlg_OnNotify() idFrom=%d(0x%X) , code=%s"),
 		idFrom, idFrom, ITCSv(pnm->code, TTN_xxx));
 
 	// memo: pnm->idFrom is the COMPLETE pointer-size version of idFrom.
@@ -156,7 +167,7 @@ LRESULT Dlg_OnNotify(HWND hdlg, int idFrom, NMHDR *pnm)
 
 void Dlg_OnMouseMove(HWND hdlg, int x, int y, UINT keyFlags)
 {
-	vaDbgTs(_T("Dlg - WM_MOUSEMOVE: x=%d, y=%d"), x, y);
+	vaDBG4(_T("Dlg - WM_MOUSEMOVE: x=%d, y=%d"), x, y);
 }
 
 LRESULT CALLBACK 
@@ -166,7 +177,7 @@ SubclassProc_MonitorTooltip(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam,
 	assert(uIdSubclass==0);
 	HWND hdlg = (HWND)(dwRefData);
 
-	vaDbgTs(_T("Tooltip sees wmsg: %s"), ITCSv(uMsg, TTM_xxx_WM_xxx));
+	vaDBG4(_T("Tooltip sees wmsg: %s"), ITCSv(uMsg, TTM_xxx_WM_xxx));
 
 	return DefSubclassProc(hwnd, uMsg, wParam, lParam);
 }
@@ -295,8 +306,8 @@ static void Dlg_EnableJULayout(HWND hdlg)
 
 	jul->AnchorControl(0,0, 100,0, IDC_LABEL1);
 	jul->AnchorControl(0,0, 100,100, IDC_EDIT_LOGMSG);
-	jul->AnchorControl(0,100, 0,100, IDCK_WsExTransparent);
-	jul->AnchorControl(0,100, 0,100, IDCK_TtfTransparent);
+	jul->AnchorControls(0,100, 0,100, IDCK_WsExTransparent, IDCK_TtfTransparent,
+		IDCK_TTF_CENTERTIP, IDCK_TTS_BALLOON, -1);
 	jul->AnchorControl(100,100, 100,100, IDB_CreateTooltip);
 
 	// If you add more controls(IDC_xxx) to the dialog, adjust them here.
@@ -346,7 +357,7 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int)
 	InitCommonControls(); // WinXP requires this, to work with Visual-style manifest
 
 	const TCHAR *szfullcmdline = GetCommandLine();
-	vaDbgTs(_T("GetCommandLine() = %s"), szfullcmdline);
+	vaDBG0(_T("GetCommandLine() = %s"), szfullcmdline);
 
 	DlgPrivate_st dlgdata = { };
 	DialogBoxParam(hinstExe, MAKEINTRESOURCE(IDD_WINMAIN), NULL, UserDlgProc, (LPARAM)&dlgdata);

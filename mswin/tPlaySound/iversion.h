@@ -3,7 +3,7 @@
 
 #define tPlaySound_VMAJOR 1
 #define tPlaySound_VMINOR 2
-#define tPlaySound_VPATCH 1
+#define tPlaySound_VPATCH 2
 #define tPlaySound_VTAIL  0
 
 #define tPlaySoundstr__(n) #n

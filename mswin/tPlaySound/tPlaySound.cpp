@@ -11,6 +11,7 @@
 #define CHHI_ALL_IMPL
 #include <CHHI_DEBUG.h>
 #include <CHHI_vaDBG_is_vaDbgTs.h>
+#include <msvc_extras.h>
 
 // These .h are from __chjcxx git-module
 #include <InterpretConst.h>
@@ -33,7 +34,7 @@
 
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-#define vaDBG_MAX_LEVEL 3
+#define vaDBG_MAX_LEVEL 4
 #include <CHHI_vaDBG_enter.h>
 
 
@@ -44,6 +45,8 @@ ITC_MAKE_OBJECT(itc_WM_app_all,
 		_e2v_WM_xxx, N_e2v_WM_xxx,
 		nullptr, 0) // this Enum2Val_merge object will not be deleted, by design
 	, ITCF_HEX1B)
+
+static auto itc_WM_app_all__init = ITCSnv(0, itc::itc_WM_app_all);
 } // itc
 
 bool g_isEdx = false; // EDX special, Evclip 20260708.5
@@ -353,7 +356,7 @@ INT_PTR MainDialog::DialogProc(UINT uMsg, WPARAM wParam, LPARAM lParam)
 		// [2026-07-08] Chj note: When managing this dlgbox in EDX mode,
 		// and if we close the dlgbox, we can see uMsg==0 once, quite implicit.
 		// Verified on WinXP & Win10.
-		vaDBG1(_T("[Note] In DialogProc(), we see uMsg==0. Just ignore it."));
+		vaDBG3(_T("[Note] In DialogProc(), we see uMsg==0. Just ignore it."));
 		return TRUE;
 	}
 
@@ -419,7 +422,7 @@ bool WinMain_PeekDlgBox(HINSTANCE hinstExe)
 
 	while(1) 
 	{
-		vaDBG3(_T("GetMessage() >>>"));
+		vaDBG4(_T("GetMessage() >>>"));
 
 		g_inside_getmessage = true;
 		BOOL got_msg = GetMessage(&msg, NULL, 0, 0);
@@ -442,7 +445,7 @@ bool WinMain_PeekDlgBox(HINSTANCE hinstExe)
 		szClassName[0] = '\0';
 		GetClassName(msg.hwnd, szClassName, ARRAYSIZE(szClassName));
 
-		vaDBG3(_T("GetMessage() <<< got %s (hwnd=0x%X \"%s\") %s"), 
+		vaDBG4(_T("GetMessage() <<< got %s (hwnd=0x%X \"%s\") %s"), 
 			ITCSnv(msg.message, itc::itc_WM_app_all), 
 			Ptr2Uint(msg.hwnd), szClassName, // (hwnd=0x%X "%s")
 			trait // %s
@@ -458,19 +461,19 @@ bool WinMain_PeekDlgBox(HINSTANCE hinstExe)
 				// We get dlgbox kill request, so kill it.
 				BOOL succ = DestroyWindow(hdlg);
 				if(succ)
-					vaDBG1(_T("DestroyWindow(0x%X) success."), Ptr2Uint(hdlg));
+					vaDBG3(_T("DestroyWindow(0x%X) success."), Ptr2Uint(hdlg));
 				else
-					vaDBG1(_T("DestroyWindow(0x%X) fail! WinErr=%s"), Ptr2Uint(hdlg), ITCS_WinError);
+					vaDBG3(_T("DestroyWindow(0x%X) fail! WinErr=%s"), Ptr2Uint(hdlg), ITCS_WinError);
 			}
 
 			PostQuitMessage(0);
 		}
 
-		vaDBG3(_T("IsDialogMessage() >>>"));
+		vaDBG4(_T("IsDialogMessage() >>>"));
 
 		BOOL isdlgmsg = IsDialogMessage(hdlg, &msg);
 
-		vaDBG3(_T("IsDialogMessage() <<< %s"), isdlgmsg?_T("(was yes)"):_T(""));
+		vaDBG4(_T("IsDialogMessage() <<< %s"), isdlgmsg?_T("(was yes)"):_T(""));
 
 		if(isdlgmsg)
 			continue;
@@ -489,6 +492,10 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int)
 	g_hinstExe = hinstExe;
 
 	InitCommonControls(); // WinXP requires this, to work with Visual-style manifest
+
+	_CrtSetBreakAlloc(50);
+
+	MSVCRT_MemCheckStart(foo);
 
 	int argc = __argc;
 #ifdef UNICODE
@@ -512,5 +519,13 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int)
 		dlg.DialogBoxParam(hinstExe, MAKEINTRESOURCE(IDD_WINMAIN), NULL);
 	}
 
-	return 0;
+	bool isleak = MSVCRT_MemCheckEnd_IsLeak(foo);
+	if (isleak) {
+		OutputDebugString(_T("Memleak in my C++ code!!!\n"));
+		return 4;
+	}
+	else {
+		OutputDebugString(_T("(No memleak.)\n"));
+		return 0;
+	}
 }
