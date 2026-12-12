@@ -33,26 +33,23 @@ LANGUAGE LANG_ENGLISH, SUBLANG_ENGLISH_US
 // remains consistent on all systems.
 IDI_WINMAIN             ICON                    "tSubclassDlgbox.ico"
 
+
 /////////////////////////////////////////////////////////////////////////////
 //
 // Dialog
 //
 
-IDD_WINMAIN DIALOGEX 0, 0, 256, 116
+IDD_WINMAIN DIALOGEX 0, 0, 257, 126
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CENTER | WS_MINIMIZEBOX | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
 CAPTION "tSubclassDlgbox"
 FONT 8, "MS Shell Dlg", 0, 0, 0x0
 BEGIN
-    CTEXT           "Demo",IDC_LABEL1,4,4,245,12,SS_CENTERIMAGE
-    EDITTEXT        IDC_EDIT_LOGMSG,4,20,248,76,ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL
-    PUSHBUTTON      "Button1",IDC_BUTTON1,104,98,50,14
+    LTEXT           "Single-line editbox:",IDC_LABEL1,4,4,79,12,SS_CENTERIMAGE
+    EDITTEXT        IDC_EDIT_MLE,4,50,249,56,ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL
+    PUSHBUTTON      "&Close dlgbox",IDC_BTN_CLOSE,104,108,50,14
+    LTEXT           "Multiline editbox:",IDC_STATIC,4,37,55,8
+    EDITTEXT        IDC_EDIT_SLE,4,18,249,14,ES_AUTOHSCROLL
 END
-
-
-
-
-
-
 
 
 /////////////////////////////////////////////////////////////////////////////
@@ -66,9 +63,9 @@ BEGIN
     IDD_WINMAIN, DIALOG
     BEGIN
         LEFTMARGIN, 4
-        RIGHTMARGIN, 252
+        RIGHTMARGIN, 253
         TOPMARGIN, 4
-        BOTTOMMARGIN, 112
+        BOTTOMMARGIN, 122
     END
 END
 #endif    // APSTUDIO_INVOKED
@@ -102,6 +99,17 @@ BEGIN
 END
 
 #endif    // APSTUDIO_INVOKED
+
+
+/////////////////////////////////////////////////////////////////////////////
+//
+// AFX_DIALOG_LAYOUT
+//
+
+IDD_WINMAIN AFX_DIALOG_LAYOUT
+BEGIN
+    0
+END
 
 #endif    // English (United States) resources
 /////////////////////////////////////////////////////////////////////////////

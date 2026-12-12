@@ -9,21 +9,25 @@
 
 #include "iversion.h"
 
-#define CHHI_ALL_IMPL
-
 #include <CHHI_vaDBG_is_vaDbgTs.h>
 #include <msvc_extras.h>
 #include <mswin/utils_env.h>
 #include <mswin/utils_wingui.h>
 #include <mswin/JULayout2.h>
 #include <mswin/CxxWindowSubclass.h>
+#include <StringHelper.h>
 #include <mswin/WinUser.itc.h>
 
+#include "StatusTip.h"
 
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
+#define SHOW_STATUS_TOOLTIP 1
 
 HINSTANCE g_hinstExe;
+
+// A tooltip below our box, tooltip showing message counts.
+CStatusTip *gp_statustip;
 
 
 //////// WM_xxx tracking code >>>>
@@ -44,7 +48,7 @@ const TCHAR* get_indents(int nestlv)
 	return s_indents;
 }
 
-class AutoNestCount
+class AutoNestCount // To rename to WndProcNestCount
 {
 public:
 	AutoNestCount(int& msgcount, int& nestlv, UINT msg)
@@ -54,11 +58,17 @@ public:
 		m_nowcount = mr_msgcount;
 
 		mr_nestlv++;
+
+		gp_statustip->Inc_WndProc(MsgStart);
+
 		DumpOne(true);
 	}
 	~AutoNestCount()
 	{
 		DumpOne(false);
+
+		gp_statustip->Inc_WndProc(MsgEnd);
+
 		mr_nestlv--;
 	}
 
@@ -81,6 +91,7 @@ private:
 
 //////// WM_xxx tracking code <<<<
 
+
 class DlgboxPeeker : public CxxWindowSubclass
 {
 protected:
@@ -94,7 +105,6 @@ protected:
 		return lret;
 	}
 };
-
 
 
 struct DlgPrivate_st
@@ -127,9 +137,10 @@ static void Dlg_EnableJULayout(HWND hdlg)
 {
 	JULayout *jul = JULayout::EnableJULayout(hdlg);
 
-	jul->AnchorControl(0,0, 100,0, IDC_LABEL1);
-	jul->AnchorControl(0,0, 100,100, IDC_EDIT_LOGMSG);
-	jul->AnchorControl(50,100, 50,100, IDC_BUTTON1);
+//	jul->AnchorControl(0,0, 100,0, IDC_LABEL1);
+	jul->AnchorControl(0,0, 100,0, IDC_EDIT_SLE);
+	jul->AnchorControl(0, 0, 100,100, IDC_EDIT_MLE);
+	jul->AnchorControl(50,100, 50,100, IDC_BTN_CLOSE);
 
 	// If you add more controls(IDC_xxx) to the dialog, adjust them here.
 }
@@ -140,19 +151,22 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 
 	DlgPrivate_st &prdata = *(DlgPrivate_st*)lParam;
 	SetWindowLongPtr(hdlg, DWLP_USER, (LONG_PTR)&prdata);
-	
+
+	gp_statustip->SetHwnd(hdlg);
+
 	vaSetWindowText(hdlg, _T("tSubclassDlgbox v%d.%d.%d"), 
 		tSubclassDlgbox_VMAJOR, tSubclassDlgbox_VMINOR, tSubclassDlgbox_VPATCH);
 	
-	vaSetDlgItemText(hdlg, IDC_EDIT_LOGMSG, _T("See debug channel for window message dump."));
+	vaSetDlgItemText(hdlg, IDC_EDIT_MLE, _T("See debug channel for window message dump."));
 
 	Dlg_EnableJULayout(hdlg);
 
-	SetFocus(GetDlgItem(hdlg, IDC_BUTTON1));
+	SetFocus(GetDlgItem(hdlg, IDC_BTN_CLOSE));
 	return FALSE; // FALSE to let Dlg-manager respect our SetFocus().
 }
 
-class AutoNestDlg
+
+class AutoNestDlg // To rename to DlgProcNestCount
 {
 public:
 	AutoNestDlg(int& msgcount, int& nestlv, UINT msg)
@@ -162,38 +176,28 @@ public:
 		m_nowcount = mr_msgcount;
 
 		m_wndproc_nestlv = g_wndproc_nestlv;
-//		m_wndproc_count = g_wndproc_count;
-
-/*
-		if(m_wndproc_count>0)
-		{
-			if(s_diff_wndproc==0)
-				s_diff_wndproc = m_nowcount - m_wndproc_count;
-			else
-			{
-				// Verify that ONE WndProc call matches ONE UserDlgProc call.
-				// No! This is not always true.
-				// assert(s_diff_wndproc == m_nowcount - g_wndproc_count);
-			}
-		}
-*/
 
 		mr_nestlv++;
+
+		gp_statustip->Inc_DlgProc(MsgStart);
+
 		DumpOne(true);
 	}
 	~AutoNestDlg()
 	{
 		DumpOne(false);
+
+		gp_statustip->Inc_DlgProc(MsgEnd);
+
 		mr_nestlv--;
 	}
 
 private:
 	void DumpOne(bool is_enter)
 	{
-		int dlg_nestlv = m_wndproc_nestlv; // - 1 + mr_nestlv;
+		int dlg_nestlv = m_wndproc_nestlv;
 		
 		int diff_indents = m_wndproc_nestlv - mr_nestlv;
-		//int diff_msgcount = (m_wndproc_count + mr_nestlv - m_wndproc_nestlv)  - (m_nowcount - s_diff_wndproc);
 		
 		vaDBG3(_T("<%c>%-7.7s%s{*%d} %s %s {#%d}"),
 			g_inside_getmessage ? _T('i') : _T('o'), // <%c> : 'i/o': inside/outsiude GetMessage()
@@ -232,7 +236,6 @@ private:
 
 INT_PTR WINAPI UserDlgProc(HWND hdlg, UINT uMsg, WPARAM wParam, LPARAM lParam) 
 {
-
 	static int s_dlgproc_count = 0;
 	static int s_nestlv = 0;
 
@@ -253,6 +256,9 @@ int WINAPI in_tWinMain(PTSTR szParams, int nCmdShow)
 {
 	vaDbgTs_set_seq_width(5);
 
+	CStatusTip statustip;
+	gp_statustip = &statustip;
+
 	DlgPrivate_st dlgdata = { };
 	HWND hdlgbox = CreateDialogParam(g_hinstExe, MAKEINTRESOURCE(IDD_WINMAIN), NULL, 
 		UserDlgProc, (LPARAM)&dlgdata);
@@ -261,7 +267,8 @@ int WINAPI in_tWinMain(PTSTR szParams, int nCmdShow)
 		vaMsgBox(NULL, MB_OK| MB_ICONERROR, NULL, _T("Unexpect! Dialogbox creation error!"));
 		return 4;
 	}
-	
+	// Note: UserDlgProc() has been called many times inside CreateDialogParam() above.
+
 	CxxWindowSubclass::ReCode_et err = CxxWindowSubclass::E_Fail;
 	DlgboxPeeker *peeker = CxxWindowSubclass::FetchCxxobjFromHwnd<DlgboxPeeker>(
 		hdlgbox, _T("sig_DlgboxPeeker"), TRUE, &err);
@@ -287,6 +294,10 @@ int WINAPI in_tWinMain(PTSTR szParams, int nCmdShow)
 		BOOL got_msg = GetMessage(&msg, NULL, 0, 0);
 		g_inside_getmessage = false;
 
+#if SHOW_STATUS_TOOLTIP
+		if(got_msg)
+			gp_statustip->Inc_GetMessage(MsgStart);
+#endif
 		// Check msg.hwnd's traits
 		HWND hwnd_root = GetAncestor(msg.hwnd, GA_ROOT);
 		const TCHAR *trait = _T("");
@@ -326,10 +337,20 @@ int WINAPI in_tWinMain(PTSTR szParams, int nCmdShow)
 
 		// Relay window message to hdlgbox
 		if(IsDialogMessage(hdlgbox, &msg))
-			continue;
-		
-		TranslateMessage(&msg);
-		DispatchMessage(&msg);
+		{
+			; // nothing here
+		}
+		else
+		{
+			TranslateMessage(&msg);
+			DispatchMessage(&msg);
+		}
+
+#if SHOW_STATUS_TOOLTIP
+		gp_statustip->Inc_GetMessage(MsgEnd);
+#endif
+//  		if(countgm>15)
+//  			PostMessage(hdlgbox, WM_CLOSE, 0, 0);
 	}
 
 	//////// WM_xxx tracking code <<<<
