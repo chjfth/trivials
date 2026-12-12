@@ -3,8 +3,10 @@
 #include <windowsx.h>
 #include <ShlObj-winxp-patch.h> // Enable this to avoid VC2015 tagGPFIDL_FLAGS warning
 #include <CommCtrl.h>
+#include <ShellAPI.h>
 #include <tchar.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "resource.h"
 
 #include "iversion.h"
@@ -109,6 +111,7 @@ protected:
 
 struct DlgPrivate_st
 {
+	int focus_param;
 };
 
 
@@ -145,6 +148,14 @@ static void Dlg_EnableJULayout(HWND hdlg)
 	// If you add more controls(IDC_xxx) to the dialog, adjust them here.
 }
 
+const TCHAR *helptext = _T("See debug channel for window message dump.");
+const TCHAR *paramhint = _T("\
+Parameter hint:\r\n\
+* Pass 1 to set default focus to single-line editbox.\r\n\
+* Pass 2 to set default focus to multiline editbox.\r\n\
+")
+	;
+
 BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam) 
 {
 	util_SetWindowIcon(hdlg, MAKEINTRESOURCE(IDI_WINMAIN));
@@ -156,12 +167,30 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 
 	vaSetWindowText(hdlg, _T("tSubclassDlgbox v%d.%d.%d"), 
 		tSubclassDlgbox_VMAJOR, tSubclassDlgbox_VMINOR, tSubclassDlgbox_VPATCH);
-	
-	vaSetDlgItemText(hdlg, IDC_EDIT_MLE, _T("See debug channel for window message dump."));
+
+	SetDlgItemText(hdlg, IDC_EDIT_SLE, _T("foo bar"));
+
+	UINT uicFocus = IDC_BTN_CLOSE;
+	if (prdata.focus_param == 1)
+		uicFocus = IDC_EDIT_SLE;
+	else if (prdata.focus_param == 2)
+		uicFocus = IDC_EDIT_MLE;
+
+	if(uicFocus==IDC_BTN_CLOSE)
+	{
+		vaSetDlgItemText(hdlg, IDC_EDIT_MLE, _T("%s\r\n\r\n%s"), helptext, paramhint);
+	}
+	else
+	{
+		vaSetDlgItemText(hdlg, IDC_EDIT_MLE, _T("%s\r\n\r\nInitial focus has been set to %s."), 
+			helptext, 
+			uicFocus==IDC_EDIT_SLE ? _T("single-line editbox") : _T("multiline editbox")
+		);
+	}
 
 	Dlg_EnableJULayout(hdlg);
 
-	SetFocus(GetDlgItem(hdlg, IDC_BTN_CLOSE));
+	SetFocus(GetDlgItem(hdlg, uicFocus));
 	return FALSE; // FALSE to let Dlg-manager respect our SetFocus().
 }
 
@@ -252,7 +281,7 @@ INT_PTR WINAPI UserDlgProc(HWND hdlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 }
 
 
-int WINAPI in_tWinMain(PTSTR szParams, int nCmdShow)
+int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 {
 	vaDbgTs_set_seq_width(5);
 
@@ -260,6 +289,15 @@ int WINAPI in_tWinMain(PTSTR szParams, int nCmdShow)
 	gp_statustip = &statustip;
 
 	DlgPrivate_st dlgdata = { };
+	if (argc > 1)
+	{
+		int n = _ttoi(argv[1]);
+		if(n==1)
+			dlgdata.focus_param = 1;
+		if(n==2)
+			dlgdata.focus_param = 2;
+	}
+
 	HWND hdlgbox = CreateDialogParam(g_hinstExe, MAKEINTRESOURCE(IDD_WINMAIN), NULL, 
 		UserDlgProc, (LPARAM)&dlgdata);
 
@@ -364,9 +402,16 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow
 
 	InitCommonControls(); // WinXP requires this, to work with Visual-style manifest
 
+	int argc = __argc;
+#ifdef UNICODE
+	PTSTR* argv = (PTSTR*)CommandLineToArgvW(GetCommandLine(), &argc);
+#else
+	PTSTR* argv = (PTSTR*)__argv;
+#endif
+
 	MSVCRT_MemCheckStart(foo);
 
-	int ret = in_tWinMain(szParams, nCmdShow);
+	int ret = in_tWinMain(argc, argv, nCmdShow);
 
 	bool isleak = MSVCRT_MemCheckEnd_IsLeak(foo);
 	if (isleak) {
