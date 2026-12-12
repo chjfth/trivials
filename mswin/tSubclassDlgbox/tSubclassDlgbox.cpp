@@ -244,7 +244,7 @@ private:
 			sget_diff_msghint(diff_indents), get_indents(dlg_nestlv), dlg_nestlv, // %.7s%s{*%d}
 			is_enter ? _T("--> enter") : _T("<-- leave"), // %s : Enter or Leave
 			SdringGetLower(ITCSnv(m_msg, itc::WM_xxx)).c_str(), // %s WM_xxx name and value
-			mr_msgcount// {#%d}
+			m_nowcount // {#%d}
 			);
 	}
 
@@ -410,7 +410,6 @@ void my_vaDbg_output(vaDbg_level_et lvl, const TCHAR *dbgstr, void *ctx)
 	// Dump to debug channel and write to file.
 
 	OutputDebugString(dbgstr);
-	OutputDebugString(_T("\r\n"));
 
 	filehandle_t fhlog = (filehandle_t)ctx;
 	sdring<char> utf8s = makeAsdring_UTF8(dbgstr);
