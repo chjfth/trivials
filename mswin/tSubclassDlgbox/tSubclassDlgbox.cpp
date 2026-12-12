@@ -135,8 +135,10 @@ void Dlg_OnCommand(HWND hdlg, int id, HWND hwndCtl, UINT codeNotify)
 	case IDOK:
 	case IDCANCEL:
 	{
-		vaDbgTs(_T("========Dlg_OnCommand() calls EndDialog()."));
+		vaDbgTs(_T("========Dlg_OnCommand() calls EndDialog() strt."));
 		EndDialog(hdlg, id);
+		vaDbgTs(_T("========Dlg_OnCommand() calls EndDialog() done."));
+
 		util_PostEndDialogMessage(hdlg);
 		break;
 	}
@@ -376,11 +378,13 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 		// Check modeless dialog End-message. Must do it before IsDialogMessage().
 		if (msg.message == WM_EndDlgbox)
 		{
-			if (util_IsEndDialog(hdlgbox))
-			{ 
-				DestroyWindow(hdlgbox);
-			}
+			bool is_end = util_IsEndDialog(hdlgbox);
+			assert(is_end); // We only have one dlgbox, so must be it.
+			
+			vaDbgTs(_T("========See 'Mark_EndDialog' message for hdlgbox, call DestroyWindow()."));
+			DestroyWindow(hdlgbox);
 
+			vaDbgTs(_T("========Call PostQuitMessage() to end the loop."));
 			PostQuitMessage(0);
 		}
 
