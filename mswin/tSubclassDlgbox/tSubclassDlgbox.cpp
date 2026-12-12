@@ -18,6 +18,9 @@
 #include <mswin/JULayout2.h>
 #include <mswin/CxxWindowSubclass.h>
 #include <StringHelper.h>
+#include <fsapi.h>
+  using namespace fsapi;
+#include <makeTsdring.h>
 #include <mswin/WinUser.itc.h>
 
 #include "StatusTip.h"
@@ -27,6 +30,8 @@
 #define SHOW_STATUS_TOOLTIP 1
 
 HINSTANCE g_hinstExe;
+
+#define DBG_FILENAME    _T("tSubclassDlgbox.dbg.txt")
 
 // A tooltip below our box, tooltip showing message counts.
 CStatusTip *gp_statustip;
@@ -129,6 +134,7 @@ void Dlg_OnCommand(HWND hdlg, int id, HWND hwndCtl, UINT codeNotify)
 	case IDOK:
 	case IDCANCEL:
 	{
+		vaDbgTs(_T("========Dlg_OnCommand() calls EndDialog()."));
 		EndDialog(hdlg, id);
 		util_PostEndDialogMessage(hdlg);
 		break;
@@ -148,13 +154,14 @@ static void Dlg_EnableJULayout(HWND hdlg)
 	// If you add more controls(IDC_xxx) to the dialog, adjust them here.
 }
 
-const TCHAR *helptext = _T("See debug channel for window message dump.");
+const TCHAR *helptext = 
+	_T("Debug message is dumped to debug channel, as well as file \"") DBG_FILENAME _T("\".\r\n")
+	;
 const TCHAR *paramhint = _T("\
 Parameter hint:\r\n\
 * Pass 1 to set default focus to single-line editbox.\r\n\
 * Pass 2 to set default focus to multiline editbox.\r\n\
-")
-	;
+");
 
 BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam) 
 {
@@ -178,11 +185,11 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 
 	if(uicFocus==IDC_BTN_CLOSE)
 	{
-		vaSetDlgItemText(hdlg, IDC_EDIT_MLE, _T("%s\r\n\r\n%s"), helptext, paramhint);
+		vaSetDlgItemText(hdlg, IDC_EDIT_MLE, _T("%s\r\n%s"), helptext, paramhint);
 	}
 	else
 	{
-		vaSetDlgItemText(hdlg, IDC_EDIT_MLE, _T("%s\r\n\r\nInitial focus has been set to %s."), 
+		vaSetDlgItemText(hdlg, IDC_EDIT_MLE, _T("%s\r\nInitial focus has been set to %s."), 
 			helptext, 
 			uicFocus==IDC_EDIT_SLE ? _T("single-line editbox") : _T("multiline editbox")
 		);
@@ -396,6 +403,20 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 	return 0;
 }
 
+void my_vaDbg_output(vaDbg_level_et lvl, const TCHAR *dbgstr, void *ctx)
+{
+	// Dump to debug channel and write to file.
+
+	OutputDebugString(dbgstr);
+	OutputDebugString(_T("\r\n"));
+
+	filehandle_t fhlog = (filehandle_t)ctx;
+	sdring<char> utf8s = makeAsdring_UTF8(dbgstr);
+	file_write(fhlog, utf8s.c_str(), utf8s.rawlen());
+}
+
+
+
 int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow)
 {
 	g_hinstExe = hinstExe;
@@ -408,6 +429,12 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow
 #else
 	PTSTR* argv = (PTSTR*)__argv;
 #endif
+
+	filehandle_t fhlog = file_open(DBG_FILENAME, open_for_write, open_share_read);
+	file_setsize(fhlog, 0);
+	vaDbg_set_output(my_vaDbg_output, (void*)fhlog);
+
+	////////  Wrap actual WinMain() in MemDust CRT memleak checking. ////////
 
 	MSVCRT_MemCheckStart(foo);
 
@@ -423,5 +450,4 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow
 		return 0;
 	}
 
-	return ret;
 }

@@ -3,7 +3,7 @@
 
 #define tSubclassDlgbox_VMAJOR 1
 #define tSubclassDlgbox_VMINOR 1
-#define tSubclassDlgbox_VPATCH 0
+#define tSubclassDlgbox_VPATCH 1
 #define tSubclassDlgbox_VTAIL  0
 
 #define tSubclassDlgboxstr__(n) #n

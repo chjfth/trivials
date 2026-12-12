@@ -9,5 +9,6 @@
 #include <mswin/JULayout2.h>
 #include <mswin/CxxWindowSubclass.h>
 #include <Tooltip-helper.h>
+#include <fsapi.h>
 
 #include <mswin/WinUser.itc.h>
