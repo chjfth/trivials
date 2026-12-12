@@ -55,10 +55,10 @@ const TCHAR* get_indents(int nestlv)
 	return s_indents;
 }
 
-class AutoNestCount // To rename to WndProcNestCount
+class WndProcNestCount
 {
 public:
-	AutoNestCount(int& msgcount, int& nestlv, UINT msg)
+	WndProcNestCount(int& msgcount, int& nestlv, UINT msg)
 		: mr_msgcount(msgcount), mr_nestlv(nestlv), m_msg(msg)
 	{
 		mr_msgcount++;
@@ -66,16 +66,17 @@ public:
 
 		mr_nestlv++;
 
+#if SHOW_STATUS_TOOLTIP
 		gp_statustip->Inc_WndProc(MsgStart);
-
+#endif
 		DumpOne(true);
 	}
-	~AutoNestCount()
+	~WndProcNestCount()
 	{
 		DumpOne(false);
-
+#if SHOW_STATUS_TOOLTIP
 		gp_statustip->Inc_WndProc(MsgEnd);
-
+#endif
 		mr_nestlv--;
 	}
 
@@ -105,7 +106,7 @@ protected:
 	virtual LRESULT SubWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) cxx11_override
 	{
 		//////// WM_xxx tracking code >>>>
-		AutoNestCount nestcount(g_wndproc_count, g_wndproc_nestlv, uMsg);
+		WndProcNestCount nestcount(g_wndproc_count, g_wndproc_nestlv, uMsg);
 		//////// WM_xxx tracking code <<<<
 
 		LRESULT lret = DefSubclassProc(hwnd, uMsg, wParam, lParam);
@@ -146,7 +147,6 @@ static void Dlg_EnableJULayout(HWND hdlg)
 {
 	JULayout *jul = JULayout::EnableJULayout(hdlg);
 
-//	jul->AnchorControl(0,0, 100,0, IDC_LABEL1);
 	jul->AnchorControl(0,0, 100,0, IDC_EDIT_SLE);
 	jul->AnchorControl(0, 0, 100,100, IDC_EDIT_MLE);
 	jul->AnchorControl(50,100, 50,100, IDC_BTN_CLOSE);
@@ -202,10 +202,10 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 }
 
 
-class AutoNestDlg // To rename to DlgProcNestCount
+class DlgProcNestCount
 {
 public:
-	AutoNestDlg(int& msgcount, int& nestlv, UINT msg)
+	DlgProcNestCount(int& msgcount, int& nestlv, UINT msg)
 		: mr_msgcount(msgcount), mr_nestlv(nestlv), m_msg(msg)
 	{
 		mr_msgcount++;
@@ -215,15 +215,19 @@ public:
 
 		mr_nestlv++;
 
+#if SHOW_STATUS_TOOLTIP
 		gp_statustip->Inc_DlgProc(MsgStart);
+#endif
 
 		DumpOne(true);
 	}
-	~AutoNestDlg()
+	~DlgProcNestCount()
 	{
 		DumpOne(false);
 
+#if SHOW_STATUS_TOOLTIP
 		gp_statustip->Inc_DlgProc(MsgEnd);
+#endif
 
 		mr_nestlv--;
 	}
@@ -276,7 +280,7 @@ INT_PTR WINAPI UserDlgProc(HWND hdlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	static int s_nestlv = 0;
 
 	//////// WM_xxx tracking code >>>>
-	AutoNestDlg nestcount(s_dlgproc_count, s_nestlv, uMsg);
+	DlgProcNestCount nestcount(s_dlgproc_count, s_nestlv, uMsg);
 	//////// WM_xxx tracking code <<<<
 
 	switch (uMsg) 
@@ -394,8 +398,6 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 #if SHOW_STATUS_TOOLTIP
 		gp_statustip->Inc_GetMessage(MsgEnd);
 #endif
-//  		if(countgm>15)
-//  			PostMessage(hdlgbox, WM_CLOSE, 0, 0);
 	}
 
 	//////// WM_xxx tracking code <<<<
