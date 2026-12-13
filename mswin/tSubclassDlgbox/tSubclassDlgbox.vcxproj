@@ -225,6 +225,7 @@
   <ItemGroup>
     <ClCompile Include="tSubclassDlgbox.cpp" />
     <ClCompile Include="StatusTip.cpp" />
+    <ClCompile Include="InterpretWM.cpp" />
     <ClCompile Include="CHHI.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -238,6 +239,7 @@
     <ClInclude Include="iversion.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="StatusTip.h" />
+    <ClInclude Include="InterpretWM.h" />
 <!-- 
     <ClInclude Include="..\..\__chjcxx\common-include\include\mswin\JULayout2.h" />
     <ClInclude Include="..\..\__chjcxx\common-include\include\EnsureClnup_mswin.h" />

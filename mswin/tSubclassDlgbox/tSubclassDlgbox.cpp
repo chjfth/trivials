@@ -23,6 +23,7 @@
 #include <makeTsdring.h>
 #include <mswin/WinUser.itc.h>
 
+#include "InterpretWM.h"
 #include "StatusTip.h"
 
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
@@ -58,8 +59,11 @@ const TCHAR* get_indents(int nestlv)
 class WndProcNestCount
 {
 public:
-	WndProcNestCount(int& msgcount, int& nestlv, UINT msg)
-		: mr_msgcount(msgcount), mr_nestlv(nestlv), m_msg(msg)
+	WndProcNestCount(int& msgcount, int& nestlv, 
+		HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
+		: 
+		mr_msgcount(msgcount), mr_nestlv(nestlv), 
+		m_hwnd(hwnd), m_msg(msg), m_wParam(wParam), m_lParam(lParam)
 	{
 		mr_msgcount++;
 		m_nowcount = mr_msgcount;
@@ -83,18 +87,32 @@ public:
 private:
 	void DumpOne(bool is_enter)
 	{
-		vaDBG3(_T("<%c>[#%-4d]%s[*%d] %s %s"),
+		Sdring wm_interp;
+		bool show_interp = false;
+		if(is_enter)
+		{
+			wm_interp = InterpretWM(m_hwnd, m_msg, m_wParam, m_lParam);
+			if(wm_interp.not_empty())
+				show_interp = true;
+		}
+
+		vaDBG3(_T("<%c>[#%-4d]%s[*%d] %s %s %s%s"),
 			g_inside_getmessage ? _T('i') : _T('o'), // <%c> : 'i/o': inside/outsiude GetMessage()
 			m_nowcount, get_indents(mr_nestlv), mr_nestlv, // [#%d]%s[*%d]
 			is_enter ? _T(">>> Enter") : _T("<<< Leave"), // %s : Enter or Leave
-			ITCSnv(m_msg, itc::WM_xxx) // %s WM_xxx name and value
+			ITCSnv(m_msg, itc::WM_xxx), // %s WM_xxx name and value
+			show_interp?_T("| "):_T(""), show_interp?wm_interp.c_str():_T("") // %s%s
 		);
 	}
 private:
 	int& mr_msgcount;
 	int& mr_nestlv;
 	int m_nowcount;
+
+	HWND m_hwnd;
 	UINT m_msg;
+	WPARAM m_wParam;
+	LPARAM m_lParam;
 };
 
 //////// WM_xxx tracking code <<<<
@@ -106,7 +124,7 @@ protected:
 	virtual LRESULT SubWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) cxx11_override
 	{
 		//////// WM_xxx tracking code >>>>
-		WndProcNestCount nestcount(g_wndproc_count, g_wndproc_nestlv, uMsg);
+		WndProcNestCount nestcount(g_wndproc_count, g_wndproc_nestlv, hwnd, uMsg, wParam, lParam);
 		//////// WM_xxx tracking code <<<<
 
 		LRESULT lret = DefSubclassProc(hwnd, uMsg, wParam, lParam);
@@ -157,7 +175,7 @@ static void Dlg_EnableJULayout(HWND hdlg)
 }
 
 const TCHAR *helptext = 
-	_T("Debug message is dumped to debug channel, as well as file \"") DBG_FILENAME _T("\".\r\n")
+	_T("Debug messages are dumped to debug channel, as well as file \"") DBG_FILENAME _T("\".\r\n")
 	;
 const TCHAR *paramhint = _T("\
 Parameter hint:\r\n\
