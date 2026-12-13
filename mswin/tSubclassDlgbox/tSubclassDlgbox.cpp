@@ -221,6 +221,16 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 	return FALSE; // FALSE to let Dlg-manager respect our SetFocus().
 }
 
+void Dlg_OnActivateApp(HWND hdlg, BOOL fActivate, DWORD dwThreadId)
+{
+//	DlgPrivate_st &prdata = *(DlgPrivate_st*)GetWindowLongPtr(hdlg, DWLP_USER);
+
+	if (fActivate)
+		gp_statustip->ShowTooltip();
+	else
+		gp_statustip->HideTooltip();
+}
+
 
 class DlgProcNestCount
 {
@@ -307,6 +317,8 @@ INT_PTR WINAPI UserDlgProc(HWND hdlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	{
 		HANDLE_dlgMSG(hdlg, WM_INITDIALOG,    Dlg_OnInitDialog);
 		HANDLE_dlgMSG(hdlg, WM_COMMAND,       Dlg_OnCommand);
+
+		HANDLE_dlgMSG(hdlg, WM_ACTIVATEAPP,   Dlg_OnActivateApp);
 	}
 	return FALSE;
 }

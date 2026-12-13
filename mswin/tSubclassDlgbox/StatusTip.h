@@ -35,6 +35,9 @@ public:
 
 	void RefreshTooltip()
 	{
+		if(!m_is_show)
+			return;
+
 		TCHAR tbuf[60];
 		snTprintf(tbuf, _T("GM:%d(%2d) / WndProc:%d(%2d) / DlgProc:%d(%2d)"),
 			m_cGetMessage.Starts, m_cGetMessage.Ends-m_cGetMessage.Starts,
@@ -51,9 +54,24 @@ public:
 		m_tt.Show(CTooltipSimple::Show_ScreenPos, &pt, _T("%s"), tbuf);
 	}
 
+	void ShowTooltip()
+	{
+		m_is_show = true;
+		RefreshTooltip();
+	}
+
+	void HideTooltip()
+	{
+		m_is_show = false;
+		m_tt.Hide();
+	}
+
 	CStatusTip(HWND hwndFollow=NULL) 
 	{
 		m_hwndFollow = hwndFollow;
+		
+		// initial `true` to display WM_xxx activity before dlgbox is visible.
+		m_is_show = true; 
 
 		bool succ = m_tt.Create();
 		assert(succ);
@@ -72,6 +90,7 @@ public:
 private:
 	HWND m_hwndFollow;
 	CTooltipSimple m_tt;
+	bool m_is_show;
 
 	struct Count_st 
 	{ 
