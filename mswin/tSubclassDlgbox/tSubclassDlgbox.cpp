@@ -375,7 +375,7 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 	while (1)
 	{
 		countgm++;
-		vaDBG3(_T("GetMessage(#%d) >>>"), countgm);
+		vaDBG3(_T(">=> GetMessage(#%d)"), countgm);
 
 		g_inside_getmessage = true;
 		BOOL got_msg = GetMessage(&msg, NULL, 0, 0);
@@ -401,7 +401,7 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 		szClassName[0] = '\0';
 		GetClassName(msg.hwnd, szClassName, ARRAYSIZE(szClassName));
 
-		vaDBG3(_T("GetMessage(#%d) <<< Got %s (hwnd=0x%X, \"%s\") %s"),
+		vaDBG3(_T("<=< GetMessage(#%d) Got %s (hwnd=0x%X, \"%s\") %s"),
 			countgm,
 			ITCSnv(msg.message, itc::WM_xxx),
 			Ptr2Uint(msg.hwnd), szClassName, // (hwnd=0x%X, "%s")
