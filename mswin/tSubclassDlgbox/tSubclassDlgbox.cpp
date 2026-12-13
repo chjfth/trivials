@@ -192,10 +192,12 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 
 	gp_statustip->SetHwnd(hdlg);
 
-	vaSetWindowText(hdlg, _T("tSubclassDlgbox v%d.%d.%d"), 
-		tSubclassDlgbox_VMAJOR, tSubclassDlgbox_VMINOR, tSubclassDlgbox_VPATCH);
+	vaSetWindowText(hdlg, _T("tSubclassDlgbox v%d.%d.%d (hwnd=0x%X)"), 
+		tSubclassDlgbox_VMAJOR, tSubclassDlgbox_VMINOR, tSubclassDlgbox_VPATCH,
+		Ptr2Uint(hdlg));
 
-	SetDlgItemText(hdlg, IDC_EDIT_SLE, _T("foo bar"));
+	HWND hwndSle = GetDlgItem(hdlg, IDC_EDIT_SLE);
+	vaSetWindowText(hwndSle, _T("hwnd=0x%X"), PtrToUint(hwndSle));
 
 	UINT uicFocus = IDC_BTN_CLOSE;
 	if (prdata.focus_param == 1)
@@ -203,15 +205,19 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 	else if (prdata.focus_param == 2)
 		uicFocus = IDC_EDIT_MLE;
 
+	HWND hwndMle = GetDlgItem(hdlg, IDC_EDIT_MLE);
 	if(uicFocus==IDC_BTN_CLOSE)
 	{
-		vaSetDlgItemText(hdlg, IDC_EDIT_MLE, _T("%s\r\n%s"), helptext, paramhint);
+		vaSetWindowText(hwndMle, _T("%s\r\n%s\r\n(Hwnd=0x%X)"), 
+			helptext, paramhint, Ptr2Uint(hwndMle));
 	}
 	else
 	{
-		vaSetDlgItemText(hdlg, IDC_EDIT_MLE, _T("%s\r\nInitial focus has been set to %s."), 
+		vaSetDlgItemText(hdlg, IDC_EDIT_MLE, 
+			_T("%s\r\nInitial focus has been set to %s.\r\n(Hwnd=0x%X)"), 
 			helptext, 
-			uicFocus==IDC_EDIT_SLE ? _T("single-line editbox") : _T("multiline editbox")
+			uicFocus==IDC_EDIT_SLE ? _T("single-line editbox") : _T("multiline editbox"),
+			PtrToUint(hwndMle)
 		);
 	}
 

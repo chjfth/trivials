@@ -3,31 +3,73 @@
 #include <snTprintf.h>
 #include <mswin/WinUser.itc.h>
 
-Sdring interp_WM_SYSCOMMAND(HWND hwnd, UINT cmd, int x, int y)
+static Sdring Cls_OnSysCommand(HWND hwnd, UINT cmd, int x, int y)
 {
-	Sdring buf(200);
-	snTprintf(buf.getbuf(), buf.rawlen()+1,
+	Sdring sret(200);
+	snTprintf(sret.getbuf(), sret.rawlen()+1,
 		_T("hwnd=0x%X ")
 		_T("%s") // SC_CLOSE etc
 		,
 		Ptr2Uint(hwnd),
 		ITCS(cmd, itc::SC_xxx_syscmd)
 	);
-	return buf;
+	return sret;
 }
 #define HANDLE_WM_SYSCOMMAND(hwnd, wParam, lParam, fn) \
     (fn)((hwnd), (UINT)(wParam), (int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam))
 
 
+static Sdring Cls_OnCommand(HWND hwnd, int idCtl, HWND hwndCtl, UINT codeNotify)
+{
+	Sdring sret(200);
+	snTprintf(sret.getbuf(), sret.rawlen()+1,
+		_T("hwnd=0x%X ")
+		_T("fromUic=%d ")
+		_T("fromHwnd=0x%X ")
+		_T("codeNotify=%d(0x%X)")
+		,
+		Ptr2Uint(hwnd),
+		idCtl,
+		Ptr2Uint(hwndCtl),
+		codeNotify, codeNotify
+	);
+	return sret;
+}
+#define HANDLE_WM_COMMAND(hwnd, wParam, lParam, fn) \
+    (fn)((hwnd), (int)(LOWORD(wParam)), (HWND)(lParam), (UINT)HIWORD(wParam))
 
-#define INTERP_MSG(message) \
-	case(message): return HANDLE_##message((hwnd), (wParam), (lParam), interp_##message);
+
+static Sdring Cls_OnKey(HWND hwnd, UINT vk, BOOL fDown, int cRepeat, UINT flags)
+{
+	Sdring sret(200);
+	snTprintf(sret.getbuf(), sret.rawlen()+1,
+		_T("hwnd=0x%X ")
+		_T("%s") // vk
+		,
+		Ptr2Uint(hwnd),
+		ITCS(vk, itc::VK_xxx)
+	);
+	return sret;
+}
+#define HANDLE_WM_KEYDOWN(hwnd, wParam, lParam, fn) \
+    (fn)((hwnd), (UINT)(wParam), TRUE, (int)(short)LOWORD(lParam), (UINT)HIWORD(lParam))
+#define HANDLE_WM_KEYUP(hwnd, wParam, lParam, fn) \
+    (fn)((hwnd), (UINT)(wParam), FALSE, (int)(short)LOWORD(lParam), (UINT)HIWORD(lParam))
+
+
+//////////////////////////////////////////////////////////////////////////
+
+#define INTERP_MSG(message, fn) \
+	case(message): return HANDLE_##message((hwnd), (wParam), (lParam), fn);
 
 Sdring InterpretWM(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
 	switch (uMsg)
 	{
-		INTERP_MSG(WM_SYSCOMMAND)
+		INTERP_MSG(WM_SYSCOMMAND, Cls_OnSysCommand);
+		INTERP_MSG(WM_COMMAND, Cls_OnCommand);
+		INTERP_MSG(WM_KEYDOWN, Cls_OnKey);
+		INTERP_MSG(WM_KEYUP, Cls_OnKey);
 	}
 
 	return nullptr;
