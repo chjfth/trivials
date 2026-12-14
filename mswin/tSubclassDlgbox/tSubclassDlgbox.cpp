@@ -207,6 +207,10 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 
 	gp_statustip->SetHwnd(hdlg);
 
+	CxxWindowSubclass::ReCode_et err = CxxWindowSubclass::E_Fail;
+	DlgboxPeeker *peeker = CxxWindowSubclass::FetchCxxobjFromHwnd<DlgboxPeeker>(
+		hdlg, _T("sig_DlgboxPeeker"), TRUE, &err);
+
 	dump_hwnds(hdlg);
 
 	vaSetWindowText(hdlg, _T("tSubclassDlgbox v%d.%d.%d (hwnd=0x%X)"), 
@@ -216,7 +220,8 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 	HWND hwndSle = GetDlgItem(hdlg, IDC_EDIT_SLE);
 	vaSetWindowText(hwndSle, _T("hwnd=0x%X"), PtrToUint(hwndSle));
 
-	UINT uicFocus = IDC_LBL_SLE;
+	const UINT uicFocusDefault = IDC_LBL_SLE;
+	UINT uicFocus = uicFocusDefault;
 	// -- Note: I deliberately set focus to a static control, avoiding set focus to a button,
 	//    bcz, on visual-style Win7, a button having focus would produce LOTS of WM_TIMER
 	//    messages to present glowing/shining effect. I do NOT want those redundant messages.
@@ -227,7 +232,7 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 		uicFocus = IDC_EDIT_MLE;
 
 	HWND hwndMle = GetDlgItem(hdlg, IDC_EDIT_MLE);
-	if(uicFocus==IDC_BTN_CLOSE)
+	if(uicFocus==uicFocusDefault)
 	{
 		vaSetWindowText(hwndMle, _T("%s\r\n%s\r\n(Hwnd=0x%X)"), 
 			helptext, paramhint, Ptr2Uint(hwndMle));
@@ -235,7 +240,7 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 	else
 	{
 		vaSetDlgItemText(hdlg, IDC_EDIT_MLE, 
-			_T("%s\r\nInitial focus has been set to %s.\r\n(Hwnd=0x%X)"), 
+			_T("%s\r\nInitial focus has been set to %s.\r\n\r\n(Hwnd=0x%X)"), 
 			helptext, 
 			uicFocus==IDC_EDIT_SLE ? _T("single-line editbox") : _T("multiline editbox"),
 			PtrToUint(hwndMle)
@@ -380,11 +385,6 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 		return 4;
 	}
 	// Note: UserDlgProc() has been called many times inside CreateDialogParam() above.
-
-	CxxWindowSubclass::ReCode_et err = CxxWindowSubclass::E_Fail;
-	DlgboxPeeker *peeker = CxxWindowSubclass::FetchCxxobjFromHwnd<DlgboxPeeker>(
-		hdlgbox, _T("sig_DlgboxPeeker"), TRUE, &err);
-
 
 	ShowWindow(hdlgbox, nCmdShow); // need this to make it visible
 
