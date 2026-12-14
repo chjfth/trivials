@@ -183,6 +183,21 @@ Parameter hint:\r\n\
 * Pass 2 to set default focus to multiline editbox.\r\n\
 ");
 
+static void dump_hwnds(HWND hdlg)
+{
+	vaDbgTs(_T("HWNDs: ")
+		_T("Dlgbox: 0x%X ")
+		_T("Single-line-editbox: 0x%X ")
+		_T("Multiline-editbox: 0x%X ")
+		_T("Close-button: 0x%X")
+		,
+		hdlg,
+		GetDlgItem(hdlg, IDC_EDIT_SLE),
+		GetDlgItem(hdlg, IDC_EDIT_MLE),
+		GetDlgItem(hdlg, IDC_BTN_CLOSE)
+	);
+}
+
 BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam) 
 {
 	util_SetWindowIcon(hdlg, MAKEINTRESOURCE(IDI_WINMAIN));
@@ -192,6 +207,8 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 
 	gp_statustip->SetHwnd(hdlg);
 
+	dump_hwnds(hdlg);
+
 	vaSetWindowText(hdlg, _T("tSubclassDlgbox v%d.%d.%d (hwnd=0x%X)"), 
 		tSubclassDlgbox_VMAJOR, tSubclassDlgbox_VMINOR, tSubclassDlgbox_VPATCH,
 		Ptr2Uint(hdlg));
@@ -199,7 +216,11 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 	HWND hwndSle = GetDlgItem(hdlg, IDC_EDIT_SLE);
 	vaSetWindowText(hwndSle, _T("hwnd=0x%X"), PtrToUint(hwndSle));
 
-	UINT uicFocus = IDC_BTN_CLOSE;
+	UINT uicFocus = IDC_LBL_SLE;
+	// -- Note: I deliberately set focus to a static control, avoiding set focus to a button,
+	//    bcz, on visual-style Win7, a button having focus would produce LOTS of WM_TIMER
+	//    messages to present glowing/shining effect. I do NOT want those redundant messages.
+
 	if (prdata.focus_param == 1)
 		uicFocus = IDC_EDIT_SLE;
 	else if (prdata.focus_param == 2)
@@ -221,9 +242,10 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 		);
 	}
 
+
 	Dlg_EnableJULayout(hdlg);
 
-	SetFocus(GetDlgItem(hdlg, uicFocus));
+	SetFocus(uicFocus ? GetDlgItem(hdlg, uicFocus) : NULL);
 	return FALSE; // FALSE to let Dlg-manager respect our SetFocus().
 }
 
@@ -333,6 +355,9 @@ INT_PTR WINAPI UserDlgProc(HWND hdlg, UINT uMsg, WPARAM wParam, LPARAM lParam)
 int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 {
 	vaDbgTs_set_seq_width(5);
+
+	vaDbgTs(_T("tSubclassDlgbox v%d.%d.%d"),
+		tSubclassDlgbox_VMAJOR, tSubclassDlgbox_VMINOR, tSubclassDlgbox_VPATCH);
 
 	CStatusTip statustip;
 	gp_statustip = &statustip;

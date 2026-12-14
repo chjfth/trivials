@@ -44,10 +44,10 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CENTER | WS_MINIMIZEBOX | WS_CAPTION | WS_SY
 CAPTION "tSubclassDlgbox"
 FONT 8, "MS Shell Dlg", 0, 0, 0x0
 BEGIN
-    LTEXT           "Single-line editbox:",IDC_LABEL1,4,4,79,12,SS_CENTERIMAGE
+    LTEXT           "Single-line editbox:",IDC_LBL_SLE,4,4,79,12,SS_CENTERIMAGE
     EDITTEXT        IDC_EDIT_MLE,4,50,265,75,ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN | WS_VSCROLL
     PUSHBUTTON      "&Close dlgbox",IDC_BTN_CLOSE,111,128,50,14
-    LTEXT           "Multiline editbox:",IDC_STATIC,4,37,55,8
+    LTEXT           "Multiline editbox:",IDC_LBL_MLE,4,37,55,8
     EDITTEXT        IDC_EDIT_SLE,4,18,265,14,ES_AUTOHSCROLL
 END
 

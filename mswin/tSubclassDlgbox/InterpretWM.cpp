@@ -57,6 +57,45 @@ static Sdring Cls_OnKey(HWND hwnd, UINT vk, BOOL fDown, int cRepeat, UINT flags)
     (fn)((hwnd), (UINT)(wParam), FALSE, (int)(short)LOWORD(lParam), (UINT)HIWORD(lParam))
 
 
+/* UINT Cls_OnNCHitTest(HWND hwnd, int x, int y) */
+//#define HANDLE_WM_NCHITTEST(hwnd, wParam, lParam, fn) \
+//    (LRESULT)(DWORD)(UINT)(fn)((hwnd), (int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam))
+
+
+static Sdring Cls_OnNCMouseMove(HWND hwnd, int x, int y, UINT codeHitTest)
+{
+	Sdring sret(200);
+	snTprintf(sret.getbuf(), sret.rawlen()+1,
+		_T("hwnd=0x%X ")
+		_T("screen[x=%d, y=%d] ")
+		_T("%s") // hit-test value, HTCAPTION etc
+		,
+		Ptr2Uint(hwnd),
+		x, y,
+		ITCS(codeHitTest, itc::HTxxx_HitTest)
+	);
+	return sret;
+}
+#define HANDLE_WM_NCMOUSEMOVE(hwnd, wParam, lParam, fn) \
+    (fn)((hwnd), (int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam), (UINT)(wParam))
+
+
+static Sdring Cls_OnMouseMove(HWND hwnd, int x, int y, UINT keyFlags)
+{
+	Sdring sret(200);
+	snTprintf(sret.getbuf(), sret.rawlen()+1,
+		_T("hwnd=0x%X ")
+		_T("cliarea[x=%d, y=%d] ")
+		,
+		Ptr2Uint(hwnd),
+		x, y
+	);
+	return sret;
+}
+#define HANDLE_WM_MOUSEMOVE(hwnd, wParam, lParam, fn) \
+    (fn)((hwnd), (int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam), (UINT)(wParam))
+
+
 //////////////////////////////////////////////////////////////////////////
 
 #define INTERP_MSG(message, fn) \
@@ -70,6 +109,8 @@ Sdring InterpretWM(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		INTERP_MSG(WM_COMMAND, Cls_OnCommand);
 		INTERP_MSG(WM_KEYDOWN, Cls_OnKey);
 		INTERP_MSG(WM_KEYUP, Cls_OnKey);
+		INTERP_MSG(WM_NCMOUSEMOVE, Cls_OnNCMouseMove);
+		INTERP_MSG(WM_MOUSEMOVE, Cls_OnMouseMove);
 	}
 
 	return nullptr;

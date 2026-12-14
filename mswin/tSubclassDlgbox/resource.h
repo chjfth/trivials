@@ -5,13 +5,14 @@
 #define IDI_WINMAIN                     100
 #define IDD_WINMAIN                     101
 #define IDC_LABEL1                      1000
+#define IDC_LBL_SLE                     1000
 #define IDC_EDIT_LOGMSG                 1001
 #define IDC_EDIT_MLE                    1001
 #define IDC_BUTTON1                     1002
 #define IDC_BTN_CLOSE                   1002
-#define IDC_EDIT1                       1004
 #define IDC_EDIT_SLE                    1004
 #define IDC_STATIC                      -1
+#define IDC_LBL_MLE                     -1
 
 // Next default values for new objects
 // 
