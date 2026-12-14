@@ -28,14 +28,16 @@
 
 #pragma comment(linker,"/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-#define SHOW_STATUS_TOOLTIP 1
-
 HINSTANCE g_hinstExe;
 
 #define DBG_FILENAME    _T("tSubclassDlgbox.dbg.txt")
 
+
+#define SHOW_STATUS_TOOLTIP 1
+#if SHOW_STATUS_TOOLTIP
 // A tooltip below our box, tooltip showing message counts.
 CStatusTip *gp_statustip;
+#endif
 
 
 //////// WM_xxx tracking code >>>>
@@ -205,7 +207,9 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 	DlgPrivate_st &prdata = *(DlgPrivate_st*)lParam;
 	SetWindowLongPtr(hdlg, DWLP_USER, (LONG_PTR)&prdata);
 
+#if SHOW_STATUS_TOOLTIP
 	gp_statustip->SetHwnd(hdlg);
+#endif
 
 	CxxWindowSubclass::ReCode_et err = CxxWindowSubclass::E_Fail;
 	DlgboxPeeker *peeker = CxxWindowSubclass::FetchCxxobjFromHwnd<DlgboxPeeker>(
@@ -258,10 +262,12 @@ void Dlg_OnActivateApp(HWND hdlg, BOOL fActivate, DWORD dwThreadId)
 {
 //	DlgPrivate_st &prdata = *(DlgPrivate_st*)GetWindowLongPtr(hdlg, DWLP_USER);
 
+#if SHOW_STATUS_TOOLTIP
 	if (fActivate)
 		gp_statustip->ShowTooltip();
 	else
 		gp_statustip->HideTooltip();
+#endif
 }
 
 
@@ -364,8 +370,10 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 	vaDbgTs(_T("tSubclassDlgbox v%d.%d.%d"),
 		tSubclassDlgbox_VMAJOR, tSubclassDlgbox_VMINOR, tSubclassDlgbox_VPATCH);
 
+#if SHOW_STATUS_TOOLTIP
 	CStatusTip statustip;
 	gp_statustip = &statustip;
+#endif
 
 	DlgPrivate_st dlgdata = { };
 	if (argc > 1)
@@ -400,16 +408,16 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 	while (1)
 	{
 		countgm++;
+#if SHOW_STATUS_TOOLTIP
+		assert(countgm == gp_statustip->GetMessage_Starts()+1);
+#endif
+
 		vaDBG3(_T(">=> GetMessage(#%d)"), countgm);
 
 		g_inside_getmessage = true;
 		BOOL got_msg = GetMessage(&msg, NULL, 0, 0);
 		g_inside_getmessage = false;
 
-#if SHOW_STATUS_TOOLTIP
-		if(got_msg)
-			gp_statustip->Inc_GetMessage(MsgStart);
-#endif
 		// Check msg.hwnd's traits
 		HWND hwnd_root = GetAncestor(msg.hwnd, GA_ROOT);
 		const TCHAR *trait = _T("");
@@ -433,6 +441,10 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 			trait // %s
 			);
 
+#if SHOW_STATUS_TOOLTIP
+		if (got_msg)
+			gp_statustip->Inc_GetMessage(MsgStart);
+#endif
 		if (!got_msg) // we got a WM_QUIT
 			break;
 
@@ -461,6 +473,7 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 		}
 
 #if SHOW_STATUS_TOOLTIP
+		assert(countgm == gp_statustip->GetMessage_Starts());
 		gp_statustip->Inc_GetMessage(MsgEnd);
 #endif
 	}

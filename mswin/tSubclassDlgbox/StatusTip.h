@@ -21,6 +21,11 @@ public:
 		RefreshTooltip();
 	}
 
+	int GetMessage_Starts()
+	{
+		return m_cGetMessage.Starts;
+	}
+
 	void Inc_WndProc(MsgLog_et what)
 	{
 		m_cWndProc.Inc(what);
