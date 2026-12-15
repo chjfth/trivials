@@ -62,6 +62,24 @@ static Sdring Cls_OnKey(HWND hwnd, UINT vk, BOOL fDown, int cRepeat, UINT flags)
 //    (LRESULT)(DWORD)(UINT)(fn)((hwnd), (int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam))
 
 
+static Sdring Cls_OnNCLButtonDown(HWND hwnd, BOOL fDoubleClick, int x, int y, UINT codeHitTest)
+{
+	Sdring sret(200);
+	snTprintf(sret.getbuf(), sret.rawlen()+1,
+		_T("hwnd=0x%X ")
+		_T("screen[x=%d, y=%d] ")
+		_T("%s") // hit-test value, HTCAPTION etc
+		,
+		Ptr2Uint(hwnd),
+		x, y,
+		ITCS(codeHitTest, itc::HTxxx_HitTest)
+	);
+	return sret;
+}
+#define HANDLE_WM_NCLBUTTONDOWN(hwnd, wParam, lParam, fn) \
+    (fn)((hwnd), FALSE, (int)(short)LOWORD(lParam), (int)(short)HIWORD(lParam), (UINT)(wParam))
+
+
 static Sdring Cls_OnNCMouseMove(HWND hwnd, int x, int y, UINT codeHitTest)
 {
 	Sdring sret(200);
@@ -109,6 +127,7 @@ Sdring InterpretWM(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 		INTERP_MSG(WM_COMMAND, Cls_OnCommand);
 		INTERP_MSG(WM_KEYDOWN, Cls_OnKey);
 		INTERP_MSG(WM_KEYUP, Cls_OnKey);
+		INTERP_MSG(WM_NCLBUTTONDOWN, Cls_OnNCLButtonDown);
 		INTERP_MSG(WM_NCMOUSEMOVE, Cls_OnNCMouseMove);
 		INTERP_MSG(WM_MOUSEMOVE, Cls_OnMouseMove);
 	}

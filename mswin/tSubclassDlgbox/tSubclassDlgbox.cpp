@@ -370,6 +370,11 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 	vaDbgTs(_T("tSubclassDlgbox v%d.%d.%d"),
 		tSubclassDlgbox_VMAJOR, tSubclassDlgbox_VMINOR, tSubclassDlgbox_VPATCH);
 
+	for(int i=1; i<argc; i++)
+	{
+		vaDbgTs(_T("argv[%d] = %s"), i, argv[i]);
+	}
+
 #if SHOW_STATUS_TOOLTIP
 	CStatusTip statustip;
 	gp_statustip = &statustip;
