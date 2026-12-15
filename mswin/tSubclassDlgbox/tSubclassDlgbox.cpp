@@ -385,8 +385,12 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 			dlgdata.focus_param = 2;
 	}
 
+	vaDbgTs(_T("========CreateDialogParam() strt."));
+
 	HWND hdlgbox = CreateDialogParam(g_hinstExe, MAKEINTRESOURCE(IDD_WINMAIN), NULL, 
 		UserDlgProc, (LPARAM)&dlgdata);
+
+	vaDbgTs(_T("========CreateDialogParam() done."));
 
 	if(!hdlgbox) {
 		vaMsgBox(NULL, MB_OK| MB_ICONERROR, NULL, _T("Unexpect! Dialogbox creation error!"));
