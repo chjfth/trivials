@@ -22,6 +22,7 @@
   using namespace fsapi;
 #include <makeTsdring.h>
 #include <mswin/WinUser.itc.h>
+//#include <mswin/CommCtrl.itc.h> // just test
 
 #include "InterpretWM.h"
 #include "StatusTip.h"
@@ -147,9 +148,13 @@ void Dlg_OnCommand(HWND hdlg, int id, HWND hwndCtl, UINT codeNotify)
 
 	switch (id) 
 	{{
-	case IDC_BUTTON1:
+	case IDC_BTN_TEST:
 	{
 		HFONT hfont = (HFONT)::SendMessage(hdlg, WM_GETFONT, 0, 0);
+
+		// PostMessage(GetDlgItem(hdlg, IDC_EDIT_MLE), WM_KEYDOWN, VK_ESCAPE, 0); 
+		// -- test code, would cause MLE to post WM_CLOSE to hdlg.
+
 		break;
 	}
 	case IDOK:
@@ -171,7 +176,7 @@ static void Dlg_EnableJULayout(HWND hdlg)
 
 	jul->AnchorControl(0,0, 100,0, IDC_EDIT_SLE);
 	jul->AnchorControl(0, 0, 100,100, IDC_EDIT_MLE);
-	jul->AnchorControl(50,100, 50,100, IDC_BTN_CLOSE);
+	jul->AnchorControl(50,100, 50,100, IDC_BTN_TEST);
 
 	// If you add more controls(IDC_xxx) to the dialog, adjust them here.
 }
@@ -196,9 +201,26 @@ static void dump_hwnds(HWND hdlg)
 		hdlg,
 		GetDlgItem(hdlg, IDC_EDIT_SLE),
 		GetDlgItem(hdlg, IDC_EDIT_MLE),
-		GetDlgItem(hdlg, IDC_BTN_CLOSE)
+		GetDlgItem(hdlg, IDC_BTN_TEST)
 	);
 }
+
+
+/*
+class DLGCODE_Peeker : public CxxWindowSubclass
+{
+protected:
+	virtual LRESULT SubWndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) cxx11_override
+	{
+		LRESULT lret = DefSubclassProc(hwnd, uMsg, wParam, lParam);
+		UINT dlgcode = (UINT)lret;
+		vaDbgTs(_T("Query WM_GETDLGCODE for hwnd(0x%X) returns 0x%X: %s"), 
+			hwnd, dlgcode, ITCSnv(dlgcode, itc::DLGC_xxx));
+		return lret;
+	}
+};
+*/
+
 
 BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam) 
 {
@@ -223,6 +245,9 @@ BOOL Dlg_OnInitDialog(HWND hdlg, HWND hwndFocus, LPARAM lParam)
 
 	HWND hwndSle = GetDlgItem(hdlg, IDC_EDIT_SLE);
 	vaSetWindowText(hwndSle, _T("hwnd=0x%X"), PtrToUint(hwndSle));
+
+//	CxxWindowSubclass::FetchCxxobjFromHwnd<DLGCODE_Peeker>(hwndSle, _T("sig_DlgcodePeeker"), TRUE);
+
 
 	const UINT uicFocusDefault = IDC_LBL_SLE;
 	UINT uicFocus = uicFocusDefault;
@@ -471,7 +496,12 @@ int WINAPI in_tWinMain(int argc, TCHAR *argv[], int nCmdShow)
 		}
 
 		// Relay window message to hdlgbox
-		if(IsDialogMessage(hdlgbox, &msg))
+
+//		vaDbgTs(_T("########IsDialogMessage() strt."));
+		BOOL isdlgmsg = IsDialogMessage(hdlgbox, &msg);
+//		vaDbgTs(_T("########IsDialogMessage() done. Return=%s"), isdlgmsg?_T("yes"):_T("no"));
+
+		if(isdlgmsg)
 		{
 			; // nothing here
 		}
@@ -524,9 +554,13 @@ int WINAPI _tWinMain(HINSTANCE hinstExe, HINSTANCE, PTSTR szParams, int nCmdShow
 
 	////////  Wrap actual WinMain() in MemDust CRT memleak checking. ////////
 
+	//_CrtSetBreakAlloc(70);
+
 	MSVCRT_MemCheckStart(foo);
 
 	int ret = in_tWinMain(argc, argv, nCmdShow);
+
+	itc::itc_ReleaseAllMem();
 
 	bool isleak = MSVCRT_MemCheckEnd_IsLeak(foo);
 	if (isleak) {
